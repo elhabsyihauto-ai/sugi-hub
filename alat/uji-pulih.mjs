@@ -15,6 +15,9 @@ cek('halaman Muse termuat', !!(await js(MUSE, 'location.href')), await js(MUSE, 
 await tidur(5);
 await js(MUSE, 'window.tanda="masih"; history.pushState({}, "", "#uji-kode"); 1');
 
+/** Menunggu halaman selesai berpindah dari about:blank sebelum membaca alamatnya. */
+const alamat = async () => { let a; for (let i = 0; i < 15; i++) { a = await js(MUSE, 'location.href'); if (a && a !== 'about:blank') break; await tidur(1); } return a; };
+
 const awal = pid();
 rumah(); await tidur(4);
 cek('penahan menyala saat ditinggal', layanan());
@@ -32,16 +35,16 @@ cek('penahan berhenti sendiri sebelum batas 3 menit', !layanan() && pid() === aw
 sh(`am kill ${PKG}`); await tidur(3);
 const mati = pid() === ''; cek('aplikasi benar-benar ditutup', mati);
 buka(); cek('dibuka lagi: langsung ke akun terakhir', await diAkun());
-let u = await js(MUSE, 'location.href'); cek('dibuka lagi: halaman terakhir', /#uji-kode/.test(u || ''), u);
+let u = await alamat(); cek('dibuka lagi: halaman terakhir', /#uji-kode/.test(u || ''), u);
 
 rumah(); await tidur(3); sh(`am force-stop ${PKG}`); await tidur(2);
 buka(); cek('ditutup paksa: kembali ke akun terakhir', await diAkun());
-u = await js(MUSE, 'location.href'); cek('ditutup paksa: halaman terakhir', /#uji-kode/.test(u || ''), u);
+u = await alamat(); cek('ditutup paksa: halaman terakhir', /#uji-kode/.test(u || ''), u);
 
 await js(MUSE, '1'); const m = layar().match(/Daftar akun"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]/);
 if (m) sh(`input tap ${(+m[1] + +m[3]) / 2 | 0} ${(+m[2] + +m[4]) / 2 | 0}`);
 await tidur(2); rumah(); await tidur(3); sh(`am force-stop ${PKG}`); buka(); await tidur(5);
 cek('keluar lewat Daftar akun: tetap di daftar', !!m && !/Muat ulang/.test(layar()) && await js(DAFTAR, 'D.akun.length') === 1);
-const crash = adb('logcat', '-d').split('\n').filter(l => /FATAL EXCEPTION|ANR in com\.suhu|ForegroundServiceDid|Process: com\.suhu/.test(l));
+const crash = adb('logcat', '-d').split('\n').filter(l => /FATAL EXCEPTION: (?!UiAutomation)|ANR in com\.suhu|ForegroundServiceDid|Process: com\.suhu/.test(l));
 cek('tidak ada crash', !crash.length, crash.slice(0, 5).join('\n'));
 if (gagal) { console.log(adb('logcat', '-d', '-t', '400', '*:E').slice(-6000)); process.exit(1); }

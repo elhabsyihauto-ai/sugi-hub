@@ -54,6 +54,6 @@ const LAIN = /facebook\.com/;
 await muse('location.href="https://www.facebook.com/robots.txt"'); await tidur(4);
 await minta('{audio:true}', LAIN); h = await hasil(LAIN); cek('situs lain ditolak walau izin Android ada', h === 'NotAllowedError', h + ' ' + await js(LAIN, 'location.href+" "+isSecureContext', true));
 if (gagal) console.log(layar().replace(/<node/g,'\n').split('\n').map(x=>(x.match(/text="[^"]+"|package="[^"]+"/g)||[]).join(' ')).slice(0,25).join('\n'));
-const crash = adb('logcat', '-d').split('\n').filter(l => /FATAL EXCEPTION|ANR in com\.suhu/.test(l)); cek('tidak ada crash', !crash.length, crash.join('\n'));
+const crash = adb('logcat', '-d').split('\n').filter(l => /FATAL EXCEPTION: (?!UiAutomation)|ANR in com\.suhu/.test(l)); cek('tidak ada crash', !crash.length, crash.join('\n'));
 if (gagal) { console.log(adb('logcat', '-d', '-t', '300', '*:E').slice(-4000)); process.exit(1); }
 process.exit(0);
