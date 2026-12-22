@@ -19,12 +19,13 @@ jobs:
         run: |
           sudo chmod 666 /dev/kvm
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
           G='system-images;android-35;google_apis;x86_64'
           (yes || true) | sdkmanager --licenses >/dev/null
           sdkmanager emulator platform-tools "$G" >/dev/null
           echo no | avdmanager create avd -n uji -k "$G" -d pixel_6 --force
           nohup emulator -avd uji -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 >emulator.log 2>&1 &
-          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emulator.log; exit 1; }
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: Uji tinggalkan dan kembali
         run: node alat/uji-pulih.mjs app/build/outputs/apk/debug/app-debug.apk
