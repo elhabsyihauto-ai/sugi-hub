@@ -14,6 +14,7 @@ const cek = (n, ok, info = '') => { console.log(`${ok ? 'OK   ' : 'GAGAL'} ${n} 
 
 /** Menjalankan kode di halaman lewat alat pengembang (hanya ada di versi uji). */
 async function js(cocok, kode) {
+  let salah;
   for (let i = 0; i < 20; i++) {
     try {
       adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${pid()}`);
@@ -24,9 +25,10 @@ async function js(cocok, kode) {
         w.onopen = () => w.send(JSON.stringify({id: 1, method: 'Runtime.evaluate', params: {expression: kode, returnByValue: true, userGesture: true}}));
         w.onmessage = m => { const d = JSON.parse(m.data); if (d.id === 1) { w.close(); ya(d.result.result.value); } };
       });
-    } catch { /* belum siap */ }
+    } catch (e) { salah = e; }
     await tidur(1);
   }
+  if (salah) console.log('  alat pengembang:', String(salah).slice(0, 200));
   return undefined;
 }
 const DAFTAR = /appassets/, MUSE = /muse\.ai/;
