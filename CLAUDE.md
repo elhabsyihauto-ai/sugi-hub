@@ -15,6 +15,8 @@ Pemilik proyek pemula dan bekerja dari HP. Jawab dalam bahasa Indonesia sederhan
 - `app/src/main/assets/`: tampilan daftar akun, skill, kabar. Berbicara ke Android lewat `window.SugiHub`. Jembatan ini tidak boleh dipasang ke halaman Muse.
 - `konten/`: isi yang bisa diperbarui tanpa APK baru. Alamat sumbernya di `Konten.SUMBER`.
 - `index.html` (akar repo): halaman web skill di GitHub Pages, membaca `konten/katalog.json` yang sama. Tidak ikut masuk APK.
+- Mikrofon: hanya audio, hanya `https://muse.ai`, hanya akun yang sedang terbuka (`mintaMikrofon`). Rekaman dihentikan saat pindah akun atau aplikasi ditinggal.
+- Sebelum merilis perubahan di `app/`: unggah dengan `[skip ci]`, jalankan workflow "Uji di Android virtual", baru jalankan "Rakit APK".
 
 ## Aturan
 - Jangan pernah menaruh kunci tanda tangan atau sandinya di repo. Jangan mengganti kunci: APK dengan kunci lain tidak bisa memperbarui yang sudah terpasang.

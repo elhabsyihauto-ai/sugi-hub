@@ -6,7 +6,7 @@ try { adb('uninstall', PKG); } catch { /* belum terpasang */ }
 adb('install', process.argv[2]);
 console.log('WebView', sh('dumpsys package com.google.android.webview | grep -m1 versionName'));
 buka();
-const siap = await js(DAFTAR, 'S.data()');
+let siap; for (let i = 0; i < 30 && !siap; i++) { siap = await js(DAFTAR, 'typeof S==="object"&&document.readyState==="complete"?S.data():""'); await tidur(1); }
 cek('daftar akun tampil dan akun terpisah didukung', /"didukung":true/.test(siap || ''), siap);
 if (gagal) { console.log(layar().slice(0, 1500)); try { console.log(await (await fetch('http://127.0.0.1:9333/json')).text()); } catch (e) { console.log(String(e), sh('grep -a devtools /proc/net/unix || true')); } process.exit(1); }
 await js(DAFTAR, 'S.tambah()');
