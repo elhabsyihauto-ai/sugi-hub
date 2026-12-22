@@ -46,13 +46,15 @@ function kembali() {
   keAwal(); return true;
 }
 
+/** Stiker tiap skill diambil dari katalog; warna alasnya mengikuti kategori. */
+const stiker = x => `<div class="st w${[...new Set(K.skill.map(s => s.kategori))].indexOf(x.kategori) % 7}" aria-hidden="true">${aman(x.stiker || '⭐')}</div>`;
 function gambarSkill() {
   const a = cariAkun(target), p = a && a.pasang || {}, q = $('cari').value.trim().toLowerCase();
   $('untuk').textContent = a ? 'Untuk ' + a.nama : 'Semua skill bisa dipakai di semua akun';
   $('aturan').innerHTML = `⚡ Aktifkan semua aturan Sugi<small>${a ? aman(statusAturan(a)) + '. ' : ''}Cukup sekali di tiap akun</small>`;
   const kats = ['Semua', ...new Set(K.skill.map(x => x.kategori))];
   $('chips').innerHTML = kats.map(k => `<button aria-pressed="${k === kat}" data-k="${aman(k)}">${aman(k)}</button>`).join('');
-  const kartu = x => { const v = p[x.id]; return `<button class="k" data-s="${aman(x.id)}"><b>${aman(x.judul)}</b><span>${aman(x.ringkas)}</span>${v ? `<em>${v === x.versi ? 'Pernah dipasang di akun ini' : 'Ada versi baru, pasang ulang'}</em>` : ''}</button>`; };
+  const kartu = x => { const v = p[x.id]; return `<button class="k" data-s="${aman(x.id)}">${stiker(x)}<div><b>${aman(x.judul)}</b><span>${aman(x.ringkas)}</span>${v ? `<em>${v === x.versi ? 'Pernah dipasang di akun ini' : 'Ada versi baru, pasang ulang'}</em>` : ''}</div></button>`; };
   const cocok = x => (kat === 'Semua' || x.kategori === kat) && (!q || [x.judul, x.ringkas, x.kategori, ...(x.siapkan || [])].join(' ').toLowerCase().includes(q));
   let h = '';
   const t = (ingat('terakhir') || []).map(i => K.skill.find(x => x.id === i)).filter(Boolean);
@@ -95,7 +97,7 @@ function pasang(id) {
 const tombolPasang = () => { const a = cariAkun(target); return `<button class="emas" data-a="pasang">📌 Pasang ke ${a ? aman(a.nama) : 'chat Muse'}</button>`; };
 function detail(id) {
   const x = K.skill.find(s => s.id === id); if (!x) return;
-  dialog(`<h2>${aman(x.judul)}</h2><p>${aman(x.ringkas)}</p><h3>Siapkan dulu</h3><ul>${(x.siapkan || []).map(s => `<li>${aman(s)}</li>`).join('')}</ul>${tombolPasang()}<p>Teksnya terisi sendiri di kolom chat. Kamu tinggal menekan kirim.</p>`
+  dialog(`${stiker(x)}<h2>${aman(x.judul)}</h2><p>${aman(x.ringkas)}</p><h3>Siapkan dulu</h3><ul>${(x.siapkan || []).map(s => `<li>${aman(s)}</li>`).join('')}</ul>${tombolPasang()}<p>Teksnya terisi sendiri di kolom chat. Kamu tinggal menekan kirim.</p>`
     + '<button class="lebar" data-a="salin">📋 Salin saja</button><button class="lebar" data-a="lihat">👁️ Lihat isi skill</button><pre id="isi" hidden></pre>', {
     pasang: () => pasang(id), salin: () => S.salin(id), lihat: () => { $('isi').textContent = x.teks; $('isi').hidden = !$('isi').hidden; }
   });

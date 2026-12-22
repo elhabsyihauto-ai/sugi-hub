@@ -12,7 +12,7 @@ Setiap perubahan di cabang `main` dirakit otomatis. Hasilnya ada di halaman **Re
 - Dengan kunci (`SUGI_KUNCI` dan `SUGI_SANDI` di Settings > Secrets and variables > Actions): `SugiParalel-...apk`, versi resmi.
 
 ## Mengubah skill, aturan, atau kabar
-- `konten/katalog.json`: skill dan aturan. Naikkan `versi` setiap kali isinya berubah.
+- `konten/katalog.json`: skill dan aturan. Naikkan `versi` setiap kali isinya berubah. `stiker` berisi satu emoji untuk kartu skill.
 - `konten/kabar.json`: kabar terbaru ditaruh paling atas, dengan `id` baru.
 
 Aplikasi mengambil isi folder `konten/` saat dibuka, jadi member tidak perlu memasang ulang APK. Syaratnya repo ini publik.
