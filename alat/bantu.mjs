@@ -23,7 +23,7 @@ export async function js(cocok, kode, tampak = false) {
         const w = new WebSocket(h.webSocketDebuggerUrl); setTimeout(() => tidak(new Error('lama')), 8000);
         w.onerror = () => tidak(new Error('ws'));
         w.onopen = () => w.send(JSON.stringify({id: 1, method: 'Runtime.evaluate', params: {expression: kode, returnByValue: true, userGesture: true}}));
-        w.onmessage = m => { const d = JSON.parse(m.data); if (d.id === 1) { w.close(); ya(d.result.result.value); } };
+        w.onmessage = m => { const d = JSON.parse(m.data); if (d.id === 1) { w.close(); if (d.result.exceptionDetails) console.log('  salah di halaman:', d.result.exceptionDetails.exception?.description?.slice(0, 160)); ya(d.result.result.value); } };
       });
     } catch (e) { salah = e; }
     await tidur(1);

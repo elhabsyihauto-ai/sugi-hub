@@ -13,7 +13,9 @@ const berizin = () => new RegExp(RA + ': granted=true').test(sh(`dumpsys package
 
 try { adb('uninstall', PKG); } catch { /* belum terpasang */ }
 sh('logcat -c'); adb('install', process.argv[2]);
-buka(); await js(DAFTAR, 'S.tambah()');
+buka();
+let siap; for (let i = 0; i < 30 && !siap; i++) { siap = await js(DAFTAR, 'typeof S==="object"&&document.readyState==="complete"&&/"didukung":true/.test(S.data())'); await tidur(1); }
+cek('aplikasi siap', siap === true); await js(DAFTAR, 'S.tambah()');
 cek('akun 1 terbuka tanpa pertanyaan izin', await diAkun() && !SISTEM.test(layar()) && !berizin());
 await muse('location.href'); await tidur(5); await muse('window.akun=1');
 
@@ -45,6 +47,7 @@ rumah(); await tidur(2); buka(); await tidur(1); cek('keluar aplikasi: rekaman b
 const LAIN = /facebook\.com/;
 await muse('location.href="https://www.facebook.com/robots.txt"'); await tidur(4);
 await minta('{audio:true}', LAIN); h = await hasil(LAIN); cek('situs lain ditolak walau izin Android ada', h === 'NotAllowedError', h + ' ' + await js(LAIN, 'location.href+" "+isSecureContext', true));
+if (gagal) console.log(layar().replace(/<node/g,'\n').split('\n').map(x=>(x.match(/text="[^"]+"|package="[^"]+"/g)||[]).join(' ')).slice(0,25).join('\n'));
 const crash = adb('logcat', '-d').split('\n').filter(l => /FATAL EXCEPTION|ANR in com\.suhu/.test(l)); cek('tidak ada crash', !crash.length, crash.join('\n'));
 if (gagal) { console.log(adb('logcat', '-d', '-t', '300', '*:E').slice(-4000)); process.exit(1); }
 process.exit(0);
