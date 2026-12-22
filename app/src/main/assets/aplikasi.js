@@ -1,0 +1,124 @@
+'use strict';
+const S = window.SugiHub, $ = i => document.getElementById(i);
+const aman = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+let D = {akun: [], didukung: true}, K = {skill: [], aturan: {versi: ''}}, KB = [], layar = 'awal', target = '', kat = 'Semua';
+const ingat = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
+
+function muat() {
+  try { D = JSON.parse(S.data()); if (typeof D.akun === 'string') D.akun = JSON.parse(D.akun); } catch { D = {akun: [], didukung: true}; }
+}
+function muatUlangKonten() {
+  try { K = JSON.parse(S.katalog()); } catch { K = {skill: [], aturan: {versi: ''}}; }
+  try { KB = JSON.parse(S.kabar()).kabar || []; } catch { KB = []; }
+  segar();
+}
+const cariAkun = id => D.akun.find(a => a.id === id);
+function lalu(t) {
+  if (!t) return 'Belum dibuka';
+  const m = Math.floor((Date.now() - t) / 60000);
+  if (m < 1) return 'Baru saja dibuka';
+  if (m < 60) return `Dibuka ${m} menit yang lalu`;
+  if (m < 1440) return `Dibuka ${Math.floor(m / 60)} jam yang lalu`;
+  return `Dibuka ${Math.floor(m / 1440)} hari yang lalu`;
+}
+function statusAturan(a) {
+  const v = a.pasang && a.pasang.aturan;
+  return !v ? 'Aturan Sugi belum dipasang' : v === K.aturan.versi ? 'Aturan Sugi v' + v : 'Ada aturan Sugi baru';
+}
+function segar() { muat(); gambarAwal(); if (layar === 'skill') gambarSkill(); if (layar === 'kabar') gambarKabar(); }
+
+function gambarAwal() {
+  $('tambah').hidden = !D.didukung;
+  $('keKabar').textContent = KB.length && ingat('kabar-dibaca') !== KB[0].id ? '📣 Kabar baru' : '📣 Kabar';
+  $('akun').innerHTML = !D.didukung
+    ? '<div class="kosong"><b>Perlu diperbarui dulu</b>HP ini belum bisa memisahkan login tiap akun. Perbarui <b>Android System WebView</b> dan <b>Chrome</b> di Play Store, lalu buka lagi Sugi Hub.</div>'
+    : D.akun.map((a, i) => `<div class="kartu"><button class="buka" data-buka="${aman(a.id)}"><span class="no">${i + 1}</span><span><b>${aman(a.nama)}</b><span class="lb">${lalu(a.dibuka)}</span><span class="lb">${aman(statusAturan(a))}</span>${a.kuota ? '<span class="lb t">⏳ Kuota habis</span>' : ''}${a.catatan ? `<span class="ct">${aman(a.catatan)}</span>` : ''}</span></button><button class="titik" data-menu="${aman(a.id)}" aria-label="Menu ${aman(a.nama)}">⋮</button></div>`).join('')
+      || '<div class="kosong"><b>Belum ada akun</b>Ketuk Tambah akun, lalu login sekali. Setelah itu tinggal ketuk kartunya.</div>';
+}
+
+function pindah(l) { layar = l; for (const x of ['awal', 'skill', 'kabar']) $(x).hidden = x !== l; if ($('dlg').open) $('dlg').close(); scrollTo(0, 0); }
+function keAwal() { target = ''; pindah('awal'); segar(); }
+function bukaSkill(id) { target = id || ''; kat = 'Semua'; $('cari').value = ''; pindah('skill'); segar(); }
+function kembali() {
+  if ($('dlg').open) { $('dlg').close(); return true; }
+  if (layar === 'awal') return false;
+  if (layar === 'skill' && target) { S.tutup(); return true; }
+  keAwal(); return true;
+}
+
+function gambarSkill() {
+  const a = cariAkun(target), p = a && a.pasang || {}, q = $('cari').value.trim().toLowerCase();
+  $('untuk').textContent = a ? 'Untuk ' + a.nama : 'Semua skill bisa dipakai di semua akun';
+  $('aturan').innerHTML = `⚡ Aktifkan semua aturan Sugi<small>${a ? aman(statusAturan(a)) + '. ' : ''}Cukup sekali di tiap akun</small>`;
+  const kats = ['Semua', ...new Set(K.skill.map(x => x.kategori))];
+  $('chips').innerHTML = kats.map(k => `<button aria-pressed="${k === kat}" data-k="${aman(k)}">${aman(k)}</button>`).join('');
+  const kartu = x => { const v = p[x.id]; return `<button class="k" data-s="${aman(x.id)}"><b>${aman(x.judul)}</b><span>${aman(x.ringkas)}</span>${v ? `<em>${v === x.versi ? 'Pernah dipasang di akun ini' : 'Ada versi baru, pasang ulang'}</em>` : ''}</button>`; };
+  const cocok = x => (kat === 'Semua' || x.kategori === kat) && (!q || [x.judul, x.ringkas, x.kategori, ...(x.siapkan || [])].join(' ').toLowerCase().includes(q));
+  let h = '';
+  const t = (ingat('terakhir') || []).map(i => K.skill.find(x => x.id === i)).filter(Boolean);
+  if (kat === 'Semua' && !q && t.length) h += `<h2>Terakhir dipakai</h2><div class="g">${t.map(kartu).join('')}</div>`;
+  for (const k of kats.slice(1)) { const l = K.skill.filter(x => x.kategori === k && cocok(x)); if (l.length) h += `<h2>${aman(k)}</h2><div class="g">${l.map(kartu).join('')}</div>`; }
+  $('daftar').innerHTML = h || '<p style="padding:24px 0">Tidak ada skill yang cocok. Coba kata lain.</p>';
+}
+function gambarKabar() {
+  $('isiKabar').innerHTML = KB.map((x, i) => `<div class="kb"><small>${aman(x.tanggal)}</small><h2>${aman(x.judul)}</h2><p>${aman(x.isi)}</p>${/^https:\/\//.test(x.tautan || '') ? `<button class="emas" data-t="${i}">Buka tautan</button>` : ''}</div>`).join('') || '<p style="padding:24px 0">Belum ada kabar.</p>';
+}
+
+let aksi = {};
+function dialog(html, a) { aksi = a; $('d').innerHTML = html + '<button class="lebar" data-a="tutup">Tutup</button>'; if (!$('dlg').open) $('dlg').showModal(); $('dlg').scrollTop = 0; }
+const tutup = () => $('dlg').close();
+const baris = (a, j, k, c) => `<button class="r ${c || ''}" data-a="${a}"><b>${j}</b>${k ? `<small>${k}</small>` : ''}</button>`;
+
+function menuAkun(id) {
+  const a = cariAkun(id); if (!a) return;
+  dialog(`<h2>${aman(a.nama)}</h2>` + baris('nama', '✏️ Ganti nama') + baris('catatan', '📝 Tulis catatan', 'Tampil di bawah nama. Jangan tulis sandi.')
+    + baris('kuota', a.kuota ? '✅ Hapus tanda kuota habis' : '⏳ Kuota habis', a.kuota ? '' : 'Hanya tanda pengingat di kartu ini') + baris('hapus', '🗑️ Hapus akun dari aplikasi', 'Akun Muse aslinya tidak terhapus', 'x'), {
+    nama: () => isian('Ganti nama', a.nama, 30, false, t => S.nama(id, t)),
+    catatan: () => isian('Tulis catatan', a.catatan, 120, true, t => S.catatan(id, t)),
+    kuota: () => { S.kuota(id, !a.kuota); tutup(); },
+    hapus: () => dialog(`<h2>Hapus ${aman(a.nama)}?</h2><p>Login, nama, dan catatannya hilang dari HP ini. Akun Muse aslinya tetap ada dan bisa ditambahkan lagi.</p>` + baris('ya', 'Ya, hapus dari aplikasi', '', 'x'), {ya: () => { S.hapus(id); tutup(); }})
+  });
+}
+function isian(judul, nilai, maks, panjang, simpan) {
+  dialog(`<h2>${judul}</h2>${panjang ? `<textarea id="isian" rows="3" maxlength="${maks}"></textarea>` : `<input id="isian" maxlength="${maks}">`}<button class="emas" data-a="simpan">Simpan</button>`, {simpan: () => { simpan($('isian').value); tutup(); }});
+  $('isian').value = nilai || ''; $('isian').focus();
+}
+function pasang(id) {
+  const kirim = akun => {
+    if (!id.startsWith('aturan')) ingat('terakhir', [id, ...(ingat('terakhir') || []).filter(x => x !== id)].slice(0, 3));
+    tutup(); S.pasang(akun, id);
+  };
+  if (cariAkun(target)) return kirim(target);
+  if (!D.akun.length) return dialog('<h2>Belum ada akun</h2><p>Tambahkan akun Muse dan login dulu, lalu pilih skill ini lagi.</p>' + (D.didukung ? '<button class="gelap" data-a="t">+ Tambah akun</button>' : ''), {t: () => { tutup(); S.tambah(); }});
+  dialog('<h2>Pasang ke akun yang mana?</h2>' + D.akun.map((a, i) => baris(i, aman(a.nama), aman(a.catatan))).join(''), Object.fromEntries(D.akun.map((a, i) => [i, () => kirim(a.id)])));
+}
+const tombolPasang = () => { const a = cariAkun(target); return `<button class="emas" data-a="pasang">📌 Pasang ke ${a ? aman(a.nama) : 'chat Muse'}</button>`; };
+function detail(id) {
+  const x = K.skill.find(s => s.id === id); if (!x) return;
+  dialog(`<h2>${aman(x.judul)}</h2><p>${aman(x.ringkas)}</p><h3>Siapkan dulu</h3><ul>${(x.siapkan || []).map(s => `<li>${aman(s)}</li>`).join('')}</ul>${tombolPasang()}<p>Teksnya terisi sendiri di kolom chat. Kamu tinggal menekan kirim.</p>`
+    + '<button class="lebar" data-a="salin">📋 Salin saja</button><button class="lebar" data-a="lihat">👁️ Lihat isi skill</button><pre id="isi" hidden></pre>', {
+    pasang: () => pasang(id), salin: () => S.salin(id), lihat: () => { $('isi').textContent = x.teks; $('isi').hidden = !$('isi').hidden; }
+  });
+}
+function detailAturan() {
+  dialog(`<h2>Aktifkan semua aturan Sugi</h2><p>Cara bertanya, storyboard otomatis, sambungan scene, dialog bersih, realisme, gaya kamera, dan pemeriksaan hasil.</p><ol><li>Ketuk Pasang, lalu tekan kirim di Muse.</li><li>Tunggu sampai Sugi menyebut versi ${aman(K.aturan.versi)}.</li></ol>${tombolPasang()}`
+    + '<h3>Kalau teksnya terpotong</h3><p>Pasang dan kirim dua pesan ini berurutan. Tunggu balasan pesan 1 dulu.</p><button class="lebar" data-a="p1">Pasang pesan 1 dari 2</button><button class="lebar" data-a="p2">Pasang pesan 2 dari 2</button><button class="lebar" data-a="lihat">👁️ Lihat isi aturan</button><pre id="isi" hidden></pre>', {
+    pasang: () => pasang('aturan'), p1: () => pasang('aturan-1'), p2: () => pasang('aturan-2'),
+    lihat: () => { $('isi').textContent = K.aturan.teks; $('isi').hidden = !$('isi').hidden; }
+  });
+}
+
+$('d').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'tutup') tutup(); else aksi[b.dataset.a](); });
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) tutup(); });
+$('akun').addEventListener('click', e => { const m = e.target.closest('[data-menu]'), b = e.target.closest('[data-buka]'); if (m) menuAkun(m.dataset.menu); else if (b) S.buka(b.dataset.buka); });
+$('tambah').onclick = () => S.tambah();
+$('keSkill').onclick = () => bukaSkill('');
+$('keKabar').onclick = () => { pindah('kabar'); if (KB.length) ingat('kabar-dibaca', KB[0].id); segar(); };
+$('aturan').onclick = detailAturan;
+$('daftar').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) detail(b.dataset.s); });
+$('chips').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; kat = b.dataset.k; const x = $('chips').scrollLeft; gambarSkill(); $('chips').scrollLeft = x; scrollTo(0, 0); });
+$('cari').oninput = gambarSkill;
+$('isiKabar').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) S.tautan(KB[+b.dataset.t].tautan); });
+document.querySelectorAll('[data-mundur]').forEach(b => { b.onclick = kembali; });
+setInterval(() => { if (layar === 'awal' && !document.hidden && !$('dlg').open) gambarAwal(); }, 60000);
+muatUlangKonten();

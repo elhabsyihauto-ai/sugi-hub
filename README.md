@@ -1,1 +1,18 @@
-# sugi-hub
+# Sugi Hub by Suhu Digital
+
+Aplikasi Android untuk membuka beberapa akun Muse milik sendiri, lengkap dengan 35 skill dan aturan Sugi.
+
+- Login setiap akun tersimpan terpisah, hanya di HP pengguna. Aplikasi tidak membaca atau mengirim sandi.
+- Skill mengisi kolom chat Muse. Pengguna sendiri yang menekan kirim.
+- Tidak ada fitur VPN dan tidak ada pindah akun otomatis.
+
+## Mendapatkan APK
+Setiap perubahan di cabang `main` dirakit otomatis. Hasilnya ada di halaman **Releases**.
+- Tanpa kunci: `SugiHub-UJI-...apk`, hanya untuk uji coba.
+- Dengan kunci (`SUGI_KUNCI` dan `SUGI_SANDI` di Settings > Secrets and variables > Actions): `SugiHub-...apk`, versi resmi.
+
+## Mengubah skill, aturan, atau kabar
+- `konten/katalog.json`: skill dan aturan. Naikkan `versi` setiap kali isinya berubah.
+- `konten/kabar.json`: kabar terbaru ditaruh paling atas, dengan `id` baru.
+
+Aplikasi mengambil isi folder `konten/` saat dibuka, jadi member tidak perlu memasang ulang APK. Syaratnya repo ini publik.

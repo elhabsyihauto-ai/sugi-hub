@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="krem">#FAF3E3</color>
+    <color name="cokelat">#3B2A1A</color>
+    <style name="Tema" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/krem</item>
+        <item name="android:statusBarColor">@color/krem</item>
+        <item name="android:navigationBarColor">@color/krem</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">#A87B25</item>
+    </style>
+</resources>

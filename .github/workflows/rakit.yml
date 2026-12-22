@@ -1,0 +1,45 @@
+name: Rakit APK
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['konten/**', '**.md']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rakit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Rakit
+        env:
+          KUNCI: ${{ secrets.SUGI_KUNCI }}
+          SANDI: ${{ secrets.SUGI_SANDI }}
+          NOMOR_RAKIT: ${{ github.run_number }}
+        run: |
+          mkdir -p hasil
+          if [ -n "$KUNCI" ] && [ -n "$SANDI" ]; then
+            printf '%s' "$KUNCI" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/sugihub.p12"
+            export SUGI_KUNCI_BERKAS="$RUNNER_TEMP/sugihub.p12" SUGI_KUNCI_SANDI="$SANDI"
+            gradle --no-daemon :app:assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk "hasil/SugiHub-v1.0.$NOMOR_RAKIT.apk"
+            echo "JENIS=resmi" >> "$GITHUB_ENV"
+          else
+            gradle --no-daemon :app:assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "hasil/SugiHub-UJI-v1.0.$NOMOR_RAKIT.apk"
+            echo "JENIS=uji" >> "$GITHUB_ENV"
+          fi
+      - name: Terbitkan di halaman Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          N: ${{ github.run_number }}
+        run: |
+          if [ "$JENIS" = resmi ]; then
+            gh release create "v1.0.$N" hasil/*.apk --target "$GITHUB_SHA" --title "Sugi Hub v1.0.$N" --notes "Versi resmi untuk member."
+          else
+            gh release create "uji-v1.0.$N" hasil/*.apk --target "$GITHUB_SHA" --prerelease --title "Sugi Hub UJI v1.0.$N" --notes "Hanya untuk uji coba. Jangan dibagikan ke member."
+          fi

@@ -1,0 +1,50 @@
+plugins { id 'com.android.application' }
+
+// Kunci resmi diisi dari GitHub Secrets. Tanpa kunci, yang dirakit adalah versi uji.
+def berkasKunci = System.getenv('SUGI_KUNCI_BERKAS')
+def sandiKunci = System.getenv('SUGI_KUNCI_SANDI')
+def resmi = berkasKunci && sandiKunci
+
+android {
+    namespace 'com.suhudigital.sugihub'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.suhudigital.sugihub'
+        minSdk 26
+        targetSdk 34
+        versionCode((System.getenv('NOMOR_RAKIT') ?: '1') as int)
+        versionName "1.0.${System.getenv('NOMOR_RAKIT') ?: '0'}"
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        if (resmi) {
+            utama {
+                storeFile file(berkasKunci)
+                storePassword sandiKunci
+                keyAlias 'sugihub'
+                keyPassword sandiKunci
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            applicationIdSuffix '.uji'
+            versionNameSuffix '-uji'
+            resValue 'string', 'nama_aplikasi', 'Sugi Hub Uji'
+        }
+        release {
+            minifyEnabled false
+            resValue 'string', 'nama_aplikasi', 'Sugi Hub'
+            if (resmi) signingConfig signingConfigs.utama
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    // Isi folder konten/ ikut masuk aplikasi sebagai bekal saat tidak ada internet.
+    sourceSets { main { assets.srcDirs = ['src/main/assets', '../konten'] } }
+    lint { abortOnError false; checkReleaseBuilds false }
+}
+
+dependencies { implementation 'androidx.webkit:webkit:1.12.1' }

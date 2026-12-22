@@ -1,0 +1,19 @@
+# Catatan kerja Sugi Hub
+
+Pemilik proyek pemula dan bekerja dari HP. Jawab dalam bahasa Indonesia sederhana. Jangan mengubah kode sebelum ia bilang "mulai" atau "kerjakan".
+
+## Keputusan tetap
+- Android dulu, tanpa kode akses, untuk semua member. Warna krem #FAF3E3, emas #C9A24D, cokelat #3B2A1A, putih #FFFDF8.
+- Semua skill dan aturan tersedia di semua akun.
+- Tanpa fitur VPN, tanpa pindah akun otomatis saat kuota habis, tanpa mengirim pesan otomatis.
+- Dalam teks untuk member, jangan menyinggung Muse gratis atau berbayar.
+
+## Susunan
+- `app/src/main/java/.../MainActivity.java`: layar akun, tab, pemasangan skill. Setiap akun = satu profil WebView (`WebViewCompat.setProfile`, dipanggil sebelum apa pun).
+- `Akun.java` daftar akun · `Konten.java` katalog dan kabar · `Pemasang.java` skrip pengisi kolom chat · `Unduhan.java` simpan foto/video.
+- `app/src/main/assets/`: tampilan daftar akun, skill, kabar. Berbicara ke Android lewat `window.SugiHub`. Jembatan ini tidak boleh dipasang ke halaman Muse.
+- `konten/`: isi yang bisa diperbarui tanpa APK baru. Alamat sumbernya di `Konten.SUMBER`.
+
+## Aturan
+- Jangan pernah menaruh kunci tanda tangan atau sandinya di repo. Jangan mengganti kunci: APK dengan kunci lain tidak bisa memperbarui yang sudah terpasang.
+- Belum pernah diuji di perangkat asli sebelum rakitan pertama. Bila rakitan GitHub gagal, baca log langkah "Rakit" lalu perbaiki.

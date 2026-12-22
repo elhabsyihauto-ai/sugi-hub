@@ -1,0 +1,496 @@
+package com.suhudigital.sugihub;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.widget.Toast;
+import androidx.webkit.Profile;
+import androidx.webkit.ProfileStore;
+import androidx.webkit.WebViewAssetLoader;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+public class MainActivity extends Activity {
+    static final String MUSE = "https://muse.ai/";
+    private static final String HALAMAN = "https://appassets.androidplatform.net/assets/index.html";
+    private static final int KREM = 0xFFFAF3E3, COKELAT = 0xFF3B2A1A, EMAS = 0xFFC9A24D, PUTIH = 0xFFFFFDF8, GARIS = 0xFFE6D7B3;
+    /** Situs yang dibuka di dalam aplikasi. Selain ini dibuka di browser. */
+    private static final String[] DALAM = {"muse.ai", "meta.com", "meta.ai", "facebook.com", "instagram.com"};
+    private static final int MAKS_TERBUKA = 3;
+
+    private final Handler utas = new Handler(Looper.getMainLooper());
+    /** Akun yang sedang hidup, urut dari yang paling lama tidak dipakai. */
+    private final LinkedHashMap<String, WebView> terbuka = new LinkedHashMap<>(8, 0.75f, true);
+    private Akun akun;
+    private Unduhan unduhan;
+    private WebView tampilan;
+    private LinearLayout layarAkun, tab;
+    private FrameLayout wadah;
+    private TextView alamat;
+    private ProgressBar kemajuan;
+    private String aktif;
+    private boolean didukung;
+    private int giliranPasang;
+    private ValueCallback<Uri[]> pemilihBerkas;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        akun = new Akun(this);
+        unduhan = new Unduhan(this);
+        didukung = WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE);
+        if (didukung) bersihkanProfil();
+
+        FrameLayout akar = new FrameLayout(this);
+        akar.setBackgroundColor(KREM);
+        layarAkun = buatLayarAkun();
+        layarAkun.setVisibility(View.GONE);
+        akar.addView(layarAkun, penuh());
+        tampilan = buatTampilan();
+        akar.addView(tampilan, penuh());
+        setContentView(akar);
+        tampilan.loadUrl(HALAMAN);
+        perbaruiKonten();
+    }
+
+    /** Menghapus data login milik akun yang sudah dihapus dari daftar. */
+    private void bersihkanProfil() {
+        ProfileStore s = ProfileStore.getInstance();
+        for (String n : new ArrayList<>(s.getAllProfileNames())) {
+            if (n.startsWith("akun-") && !akun.ada(n)) {
+                try { s.deleteProfile(n); } catch (IllegalStateException e) { /* dicoba lagi lain kali */ }
+            }
+        }
+    }
+
+    private void perbaruiKonten() {
+        final Context c = getApplicationContext();
+        new Thread(() -> {
+            boolean k = Konten.perbarui(c, "katalog.json");
+            boolean b = Konten.perbarui(c, "kabar.json");
+            if (k || b) runOnUiThread(() -> { if (!isDestroyed()) js("muatUlangKonten()"); });
+        }).start();
+    }
+
+    // ---------- Tampilan utama (daftar akun, skill, kabar) ----------
+
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+    private WebView buatTampilan() {
+        WebView w = new WebView(this);
+        w.setBackgroundColor(KREM);
+        w.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        WebSettings s = w.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        final WebViewAssetLoader muat = new WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this)).build();
+        w.setWebViewClient(new WebViewClient() {
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return muat.shouldInterceptRequest(r.getUrl()); }
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { recreate(); return true; }
+        });
+        w.addJavascriptInterface(new Jembatan(), "SugiHub");
+        return w;
+    }
+
+    private void js(String kode) { tampilan.evaluateJavascript(kode, null); }
+
+    /** Hanya tersambung ke halaman milik aplikasi, tidak pernah ke halaman Muse. */
+    private final class Jembatan {
+        @JavascriptInterface public String data() {
+            try {
+                return new JSONObject().put("akun", akun.json()).put("didukung", didukung).put("versi", BuildConfig.VERSION_NAME).toString();
+            } catch (JSONException e) { return "{}"; }
+        }
+        @JavascriptInterface public String katalog() { return Konten.baca(MainActivity.this, "katalog.json"); }
+        @JavascriptInterface public String kabar() { return Konten.baca(MainActivity.this, "kabar.json"); }
+        @JavascriptInterface public void tambah() { runOnUiThread(() -> { if (didukung) { String id = akun.tambah(); if (id != null) buka(id); } }); }
+        @JavascriptInterface public void buka(String id) { runOnUiThread(() -> MainActivity.this.buka(id)); }
+        @JavascriptInterface public void nama(String id, String t) { t = potong(t, 30); if (!t.isEmpty()) akun.ubah(id, "nama", t); segar(); }
+        @JavascriptInterface public void catatan(String id, String t) { akun.ubah(id, "catatan", potong(t, 120)); segar(); }
+        @JavascriptInterface public void kuota(String id, boolean habis) { akun.ubah(id, "kuota", habis); segar(); }
+        @JavascriptInterface public void hapus(String id) { runOnUiThread(() -> MainActivity.this.hapus(id)); }
+        @JavascriptInterface public void pasang(String id, String skill) { runOnUiThread(() -> MainActivity.this.pasang(id, skill)); }
+        @JavascriptInterface public void salin(String skill) {
+            JSONObject x = Konten.cari(MainActivity.this, skill);
+            if (x != null) runOnUiThread(() -> { salinTeks(x.optString("teks")); pesan("Teks disalin."); });
+        }
+        @JavascriptInterface public void tutup() { runOnUiThread(() -> { if (aktif != null) perlihatkanAkun(true); }); }
+        @JavascriptInterface public void tautan(String u) { runOnUiThread(() -> { if (u.startsWith("https://")) bukaLuar(Uri.parse(u)); }); }
+        private String potong(String t, int n) { t = t.trim(); return t.length() > n ? t.substring(0, n) : t; }
+        private void segar() { runOnUiThread(() -> { js("segar()"); gambarTab(); }); }
+    }
+
+    // ---------- Layar akun Muse ----------
+
+    private LinearLayout buatLayarAkun() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setBackgroundColor(KREM);
+        HorizontalScrollView g = new HorizontalScrollView(this);
+        g.setHorizontalScrollBarEnabled(false);
+        tab = new LinearLayout(this);
+        tab.setPadding(dp(8), dp(6), dp(8), dp(6));
+        g.addView(tab);
+        l.addView(g, new LinearLayout.LayoutParams(-1, -2));
+        alamat = tulisan("", 12, 0xFF7B6543);
+        alamat.setGravity(Gravity.CENTER);
+        l.addView(alamat, new LinearLayout.LayoutParams(-1, -2));
+        kemajuan = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        kemajuan.setProgressTintList(android.content.res.ColorStateList.valueOf(EMAS));
+        l.addView(kemajuan, new LinearLayout.LayoutParams(-1, dp(3)));
+        wadah = new FrameLayout(this);
+        l.addView(wadah, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout bawah = new LinearLayout(this);
+        bawah.setBackgroundColor(PUTIH);
+        tombolBawah(bawah, "←\nKembali", v -> mundur());
+        tombolBawah(bawah, "⟳\nMuat ulang", v -> { WebView w = kini(); if (w != null) { if (w.getUrl() == null) w.loadUrl(MUSE); else w.reload(); } });
+        tombolBawah(bawah, "🧠\nSkill", v -> { js("bukaSkill(" + JSONObject.quote(aktif) + ")"); perlihatkanAkun(false); });
+        tombolBawah(bawah, "⌂\nDaftar akun", v -> keDaftar());
+        l.addView(bawah, new LinearLayout.LayoutParams(-1, dp(58)));
+        return l;
+    }
+
+    private void tombolBawah(LinearLayout l, String t, View.OnClickListener k) {
+        TextView v = tulisan(t, 12, COKELAT);
+        v.setGravity(Gravity.CENTER);
+        v.setOnClickListener(k);
+        l.addView(v, new LinearLayout.LayoutParams(0, -1, 1));
+    }
+
+    private void gambarTab() {
+        tab.removeAllViews();
+        for (JSONObject a : akun.semua()) {
+            final String id = a.optString("id");
+            boolean ini = id.equals(aktif);
+            TextView v = tulisan(a.optString("nama") + (a.optBoolean("kuota") ? " ⏳" : ""), 15, ini ? 0xFFF2DC9B : COKELAT);
+            chip(v, ini ? COKELAT : PUTIH);
+            v.setOnClickListener(x -> buka(id));
+            pasangTab(v);
+            if (ini) v.post(() -> { if (v.getParent() == tab) v.requestRectangleOnScreen(new android.graphics.Rect(0, 0, v.getWidth(), v.getHeight())); });
+        }
+        TextView t = tulisan("+", 18, COKELAT);
+        chip(t, PUTIH);
+        t.setContentDescription("Tambah akun");
+        t.setOnClickListener(x -> { String id = akun.tambah(); if (id != null) buka(id); });
+        pasangTab(t);
+    }
+
+    private void pasangTab(View v) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, dp(42));
+        p.setMargins(dp(3), 0, dp(3), 0);
+        tab.addView(v, p);
+    }
+
+    private void chip(TextView v, int warna) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(warna);
+        g.setCornerRadius(dp(21));
+        g.setStroke(dp(1), GARIS);
+        v.setBackground(g);
+        v.setGravity(Gravity.CENTER);
+        v.setPadding(dp(16), 0, dp(16), 0);
+    }
+
+    private void buka(String id) {
+        if (!didukung || !akun.ada(id)) return;
+        if (!id.equals(aktif)) giliranPasang++;
+        aktif = id;
+        WebView w = terbuka.get(id);
+        if (w == null) {
+            w = buatMuse(id);
+            terbuka.put(id, w);
+            wadah.addView(w, penuh());
+            w.loadUrl(MUSE);
+        }
+        while (terbuka.size() > MAKS_TERBUKA) lepas(terbuka.keySet().iterator().next());
+        for (Map.Entry<String, WebView> e : new ArrayList<>(terbuka.entrySet())) {
+            boolean ini = e.getKey().equals(id);
+            e.getValue().setVisibility(ini ? View.VISIBLE : View.GONE);
+            if (ini) e.getValue().onResume(); else e.getValue().onPause();
+        }
+        akun.ubah(id, "dibuka", System.currentTimeMillis());
+        terbuka.get(id);
+        gambarTab();
+        tulisAlamat(w);
+        kemajuan.setVisibility(w.getProgress() < 100 ? View.VISIBLE : View.INVISIBLE);
+        perlihatkanAkun(true);
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private WebView buatMuse(final String id) {
+        final WebView w = new WebView(this);
+        // Wajib dipanggil sebelum apa pun: memisahkan login tiap akun.
+        WebViewCompat.setProfile(w, id);
+        final Profile profil = WebViewCompat.getProfile(w);
+        profil.getCookieManager().setAcceptCookie(true);
+        profil.getCookieManager().setAcceptThirdPartyCookies(w, true);
+        WebSettings s = w.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        unduhan.siapkan(w);
+        w.setDownloadListener((url, agen, sifat, mime, n) -> unduhan.mulai(w, profil.getCookieManager(), url, agen, sifat, mime));
+        w.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                if (!r.isForMainFrame() || boleh(r.getUrl())) return false;
+                bukaLuar(r.getUrl());
+                return true;
+            }
+            @Override public void onPageFinished(WebView v, String u) { profil.getCookieManager().flush(); if (v == kini()) tulisAlamat(v); }
+            @Override public void doUpdateVisitedHistory(WebView v, String u, boolean r) { if (v == kini()) tulisAlamat(v); }
+            @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+                if (r.isForMainFrame() && v == kini()) pesan("Muse tidak bisa dibuka. Periksa internet, lalu ketuk Muat ulang.");
+            }
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                boolean ini = id.equals(aktif);
+                lepas(id);
+                if (ini) { pesan("Halaman akun tertutup karena memori penuh. Buka lagi akunnya."); keDaftar(); }
+                return true;
+            }
+        });
+        w.setWebChromeClient(new WebChromeClient() {
+            @Override public void onProgressChanged(WebView v, int n) {
+                if (v != kini()) return;
+                kemajuan.setProgress(n);
+                kemajuan.setVisibility(n < 100 ? View.VISIBLE : View.INVISIBLE);
+            }
+            @Override public void onPermissionRequest(PermissionRequest r) { r.deny(); }
+            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> k, FileChooserParams p) { return pilihBerkas(k, p); }
+        });
+        return w;
+    }
+
+    private WebView kini() { return aktif == null ? null : terbuka.get(aktif); }
+
+    private void lepas(String id) {
+        WebView w = terbuka.remove(id);
+        if (w == null) return;
+        wadah.removeView(w);
+        w.destroy();
+    }
+
+    private void tulisAlamat(WebView w) {
+        String h = w.getUrl() == null ? "muse.ai" : Uri.parse(w.getUrl()).getHost();
+        alamat.setText("🔒 " + (h == null ? "muse.ai" : h));
+    }
+
+    private void perlihatkanAkun(boolean ya) {
+        layarAkun.setVisibility(ya ? View.VISIBLE : View.GONE);
+        tampilan.setVisibility(ya ? View.GONE : View.VISIBLE);
+    }
+
+    private void keDaftar() {
+        giliranPasang++;
+        WebView w = kini();
+        if (w != null) w.onPause();
+        aktif = null;
+        js("keAwal()");
+        perlihatkanAkun(false);
+    }
+
+    private void hapus(String id) {
+        if (!akun.ada(id)) return;
+        lepas(id);
+        akun.hapus(id);
+        if (didukung) {
+            Profile p = ProfileStore.getInstance().getProfile(id);
+            if (p != null) {
+                p.getCookieManager().removeAllCookies(null);
+                p.getCookieManager().flush();
+                p.getWebStorage().deleteAllData();
+            }
+        }
+        js("segar()");
+    }
+
+    private void mundur() {
+        WebView w = kini();
+        if (w != null && w.canGoBack()) w.goBack(); else keDaftar();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (layarAkun.getVisibility() == View.VISIBLE) { mundur(); return; }
+        tampilan.evaluateJavascript("kembali()", r -> { if (!"true".equals(r)) moveTaskToBack(true); });
+    }
+
+    // ---------- Memasang skill ke kolom chat ----------
+
+    private void pasang(String id, String skill) {
+        JSONObject x = Konten.cari(this, skill);
+        if (x == null) { pesan("Skill tidak ditemukan."); return; }
+        buka(id);
+        if (kini() == null) return;
+        cobaPasang(id, skill, x, ++giliranPasang, 0, false);
+    }
+
+    private boolean batal(String id, int giliran) { return giliran != giliranPasang || !id.equals(aktif) || kini() == null; }
+
+    private void cobaPasang(String id, String skill, JSONObject x, int giliran, int ke, boolean ganti) {
+        if (batal(id, giliran)) return;
+        final WebView w = kini();
+        final String teks = x.optString("teks");
+        String h = w.getUrl() == null ? null : Uri.parse(w.getUrl()).getHost();
+        if (!cocok(h, "muse.ai")) { ulangiAtauSalin(id, skill, x, giliran, ke); return; }
+        w.evaluateJavascript(Pemasang.isi(teks, ganti), r -> {
+            if (batal(id, giliran)) return;
+            if ("\"OK\"".equals(r)) utas.postDelayed(() -> periksa(id, skill, x, giliran, false), 900);
+            else if ("\"ADA_ISI\"".equals(r)) new AlertDialog.Builder(this)
+                .setTitle("Kolom chat sudah berisi tulisan")
+                .setMessage("Ganti tulisan itu dengan " + x.optString("judul") + "?")
+                .setPositiveButton("Ganti", (d, n) -> cobaPasang(id, skill, x, giliran, 0, true))
+                .setNegativeButton("Batal", null).show();
+            else ulangiAtauSalin(id, skill, x, giliran, ke);
+        });
+    }
+
+    private void ulangiAtauSalin(String id, String skill, JSONObject x, int giliran, int ke) {
+        if (ke == 0) pesan("Menunggu kolom chat Muse…");
+        if (ke < 20) { utas.postDelayed(() -> cobaPasang(id, skill, x, giliran, ke + 1, false), 1000); return; }
+        salinTeks(x.optString("teks"));
+        new AlertDialog.Builder(this).setTitle("Kolom chat belum ditemukan")
+            .setMessage("Teksnya sudah disalin. Pastikan akun ini sudah login, buka chat baru, tekan lama di kolom chat, lalu pilih Tempel.")
+            .setPositiveButton("Mengerti", null).show();
+    }
+
+    private void periksa(String id, String skill, JSONObject x, int giliran, boolean sudahDipaksa) {
+        if (batal(id, giliran)) return;
+        final String teks = x.optString("teks");
+        final int harus = Pemasang.hitung(teks);
+        kini().evaluateJavascript(Pemasang.CEK, r -> {
+            if (batal(id, giliran)) return;
+            int ada;
+            try { ada = Integer.parseInt(r); } catch (NumberFormatException e) { ada = -1; }
+            if (ada >= harus * 0.98 && ada <= harus * 1.02 + 4) {
+                akun.catatPasang(id, skill, x.optString("versi"));
+                if (skill.equals("aturan-2")) akun.catatPasang(id, "aturan", x.optString("versi"));
+                pesan(x.optString("judul") + " sudah terisi. Tekan kirim di Muse.");
+            } else if (ada <= 0 && !sudahDipaksa) {
+                kini().evaluateJavascript(Pemasang.paksa(teks), z -> utas.postDelayed(() -> periksa(id, skill, x, giliran, true), 1200));
+            } else {
+                salinTeks(teks);
+                String saran = skill.equals("aturan")
+                    ? "Hapus isi kolom chat, lalu pakai tombol Pesan 1 dan Pesan 2 di menu Aktifkan semua aturan."
+                    : "Teksnya sudah disalin. Hapus isi kolom chat, tekan lama, lalu pilih Tempel.";
+                new AlertDialog.Builder(this).setTitle("Teks belum masuk utuh").setMessage("Jangan dikirim dulu. " + saran)
+                    .setPositiveButton("Mengerti", null).show();
+            }
+        });
+    }
+
+    // ---------- Pembantu ----------
+
+    static boolean cocok(String host, String situs) { return host != null && (host.equals(situs) || host.endsWith("." + situs)); }
+
+    private static boolean boleh(Uri u) {
+        if (!"https".equals(u.getScheme())) return "about".equals(u.getScheme()) || "blob".equals(u.getScheme());
+        for (String s : DALAM) if (cocok(u.getHost(), s)) return true;
+        return false;
+    }
+
+    private void bukaLuar(Uri u) {
+        String s = u.getScheme();
+        if (!"https".equals(s) && !"http".equals(s) && !"mailto".equals(s) && !"tel".equals(s)) return;
+        try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (ActivityNotFoundException e) { pesan("Tidak ada aplikasi untuk membuka tautan ini."); }
+    }
+
+    private boolean pilihBerkas(ValueCallback<Uri[]> k, WebChromeClient.FileChooserParams p) {
+        if (pemilihBerkas != null) pemilihBerkas.onReceiveValue(null);
+        pemilihBerkas = k;
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+        List<String> jenis = new ArrayList<>();
+        for (String a : p.getAcceptTypes()) for (String t : a.split(",")) {
+            t = t.trim();
+            if (t.startsWith(".")) t = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(t.substring(1).toLowerCase());
+            if (t != null && t.contains("/")) jenis.add(t);
+        }
+        if (!jenis.isEmpty()) i.putExtra(Intent.EXTRA_MIME_TYPES, jenis.toArray(new String[0]));
+        i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE);
+        try { startActivityForResult(i, 7); return true; } catch (ActivityNotFoundException e) { pemilihBerkas = null; return false; }
+    }
+
+    @Override
+    protected void onActivityResult(int kode, int hasil, Intent d) {
+        super.onActivityResult(kode, hasil, d);
+        if (kode != 7 || pemilihBerkas == null) return;
+        Uri[] u = null;
+        if (hasil == RESULT_OK && d != null) {
+            if (d.getClipData() != null) {
+                u = new Uri[d.getClipData().getItemCount()];
+                for (int i = 0; i < u.length; i++) u[i] = d.getClipData().getItemAt(i).getUri();
+            } else if (d.getData() != null) u = new Uri[]{d.getData()};
+        }
+        pemilihBerkas.onReceiveValue(u);
+        pemilihBerkas = null;
+    }
+
+    private void salinTeks(String t) {
+        ((ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Sugi", t));
+    }
+
+    void pesan(String t) { runOnUiThread(() -> Toast.makeText(this, t, Toast.LENGTH_LONG).show()); }
+
+    private TextView tulisan(String t, int ukuran, int warna) {
+        TextView v = new TextView(this);
+        v.setText(t);
+        v.setTextSize(ukuran);
+        v.setTextColor(warna);
+        return v;
+    }
+
+    private static FrameLayout.LayoutParams penuh() { return new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT); }
+
+    private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
+
+    @Override protected void onPause() { super.onPause(); if (didukung) for (String id : terbuka.keySet()) { Profile p = ProfileStore.getInstance().getProfile(id); if (p != null) p.getCookieManager().flush(); } }
+
+    @Override protected void onResume() { super.onResume(); if (tampilan != null && layarAkun.getVisibility() != View.VISIBLE) js("window.segar&&segar()"); }
+
+    @Override
+    protected void onDestroy() {
+        utas.removeCallbacksAndMessages(null);
+        for (String id : new ArrayList<>(terbuka.keySet())) lepas(id);
+        if (tampilan != null) { ((ViewGroup) tampilan.getParent()).removeView(tampilan); tampilan.destroy(); }
+        super.onDestroy();
+    }
+}

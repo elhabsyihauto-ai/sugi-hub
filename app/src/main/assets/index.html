@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Sugi Hub</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'">
+<style>
+:root{--krem:#FAF3E3;--putih:#FFFDF8;--tinta:#3B2A1A;--redup:#76603f;--garis:#e6d7b3;--lembut:#f1e4c3;--emas:linear-gradient(135deg,#b88a2e,#f2dc9b 45%,#c9a24d 70%,#b0842f)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}body{margin:0;background:var(--krem);color:var(--tinta);font:16px/1.45 system-ui,Roboto,sans-serif;overflow-wrap:anywhere}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:1px solid var(--garis);background:var(--putih);border-radius:16px;min-height:50px;padding:12px 14px}
+button:active{filter:brightness(.95)}:focus-visible{outline:3px solid #8a6a2c;outline-offset:2px}[hidden]{display:none!important}
+.w{max-width:900px;margin:auto;padding:0 16px}h1,h2,h3,p{margin:0}
+.kop{text-align:center;padding:18px 16px 12px;border-bottom:1px solid var(--garis)}.kop b{font-size:22px;letter-spacing:3px}.kop i{font-style:normal;color:#8f6a1e}.kop small{display:block;font-size:13px;color:var(--redup)}
+.emas{background:var(--emas);border:0;font-weight:800;width:100%}.gelap{background:var(--tinta);color:#f2dc9b;font-weight:800;width:100%;border:0}
+.lebar{width:100%;font-weight:600}
+#awal{padding-bottom:100px}#awal .w{padding-top:14px;display:grid;gap:10px}#awal h1{font-size:22px;margin-top:8px}
+.kartu{display:flex;align-items:stretch;background:var(--putih);border:1px solid var(--garis);border-radius:18px}
+.kartu .buka{flex:1;display:flex;gap:12px;align-items:center;text-align:left;border:0;background:none;padding:14px 4px 14px 12px}
+.kartu .titik{border:0;background:none;width:54px;font-size:24px;padding:0}
+.no{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:19px;background:var(--emas)}
+.kartu b{display:block;font-size:17px}.lb{display:inline-block;font-size:13px;border-radius:20px;padding:2px 10px;margin:4px 4px 0 0;background:var(--lembut)}.lb.t{background:var(--tinta);color:#f2dc9b}.ct{display:block;font-size:14px;color:var(--redup);margin-top:4px}
+.kosong{text-align:center;padding:36px 20px;border:2px dashed #d3bd86;border-radius:20px;color:var(--redup)}.kosong b{display:block;color:var(--tinta);font-size:19px;margin-bottom:4px}
+.lantai{position:fixed;left:0;right:0;bottom:0;background:var(--krem);padding:10px 0 14px}
+.bar{position:sticky;top:0;z-index:2;background:var(--krem);border-bottom:1px solid var(--garis);padding:8px 0}
+.bar .a{display:flex;align-items:center;gap:8px}.bar .a button{border:0;background:none;font-size:24px;width:48px;padding:0}.bar h1{font-size:20px;line-height:1.2}.bar small{color:var(--redup);font-size:13px;display:block}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-top:8px}.chips button{flex:none;min-height:44px;padding:0 16px;font-weight:600}.chips [aria-pressed=true]{background:var(--tinta);color:#f2dc9b}
+input,textarea{width:100%;border:1px solid #d3bd86;border-radius:14px;background:var(--putih);padding:12px 14px;font-size:16px}
+#skill .isi{padding-top:14px;padding-bottom:30px}#skill h2{font-size:20px;margin:22px 0 10px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.k{text-align:left;width:100%}.k b{display:block;font-size:17px;line-height:1.25}.k span{font-size:15px;color:var(--redup)}.k em{display:block;font-style:normal;font-size:13px;font-weight:700;color:#8f6a1e;margin-top:4px}
+.at{display:block;text-align:left;margin:0 0 12px}.at small{display:block;font-weight:500;font-size:14px}
+.kb{background:var(--putih);border:1px solid var(--garis);border-radius:18px;padding:16px;margin-top:12px}.kb small{color:var(--redup)}.kb h2{font-size:18px}.kb p{white-space:pre-line;margin-top:4px}.kb button{margin-top:10px}
+dialog{border:0;padding:0;width:min(100%,560px);max-width:100%;max-height:88%;margin:auto auto 0;border-radius:26px 26px 0 0;background:var(--krem);color:var(--tinta);overflow:auto}dialog::backdrop{background:#2a1c0fa8}
+@media(min-width:700px){dialog{margin:auto;border-radius:26px}}
+.d{padding:22px 16px 24px;display:grid;gap:10px}.d h2{font-size:22px;line-height:1.2}.d h3{font-size:16px}.d ul,.d ol{margin:0;padding-left:22px}.d .r{text-align:left;width:100%}.d .r b,.d .r small{display:block}.d .r small{color:var(--redup);font-size:14px}.d .x{background:#fbe6df;border-color:#edc3b5}.d .x b{color:#9a2c17}
+.d pre{white-space:pre-wrap;font:14px/1.5 system-ui;background:var(--putih);border:1px solid var(--garis);border-radius:12px;padding:12px;margin:0;max-height:300px;overflow:auto}
+</style></head><body>
+<div id="awal"><div class="kop"><b>SUGI <i>HUB</i></b><small>by Suhu Digital</small></div>
+<div class="w"><button class="emas" id="keSkill">🧠 Skill Sugi: iklan, drama, animasi</button><button class="lebar" id="keKabar">📣 Kabar</button>
+<h1>Akun Muse saya</h1><div id="akun" style="display:grid;gap:10px"></div></div>
+<div class="lantai"><div class="w"><button class="gelap" id="tambah">+ Tambah akun</button></div></div></div>
+<div id="skill" hidden><div class="bar"><div class="w"><div class="a"><button data-mundur aria-label="Kembali">←</button><div><h1>Skill Sugi</h1><small id="untuk"></small></div></div><div class="chips" id="chips"></div></div></div>
+<div class="w isi"><button class="gelap at" id="aturan"></button><input id="cari" type="search" placeholder="Cari, misalnya baju atau horor" aria-label="Cari skill"><div id="daftar"></div></div></div>
+<div id="kabar" hidden><div class="bar"><div class="w a"><button data-mundur aria-label="Kembali">←</button><h1>Kabar</h1></div></div><div class="w" id="isiKabar" style="padding-bottom:30px"></div></div>
+<dialog id="dlg"><div class="d" id="d"></div></dialog>
+<script src="aplikasi.js"></script></body></html>
