@@ -26,11 +26,11 @@ jobs:
             printf '%s' "$KUNCI" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/sugihub.p12"
             export SUGI_KUNCI_BERKAS="$RUNNER_TEMP/sugihub.p12" SUGI_KUNCI_SANDI="$SANDI"
             gradle --no-daemon :app:assembleRelease
-            cp app/build/outputs/apk/release/app-release.apk "hasil/SugiHub-v1.0.$NOMOR_RAKIT.apk"
+            cp app/build/outputs/apk/release/app-release.apk "hasil/SugiParalel-v1.0.$NOMOR_RAKIT.apk"
             echo "JENIS=resmi" >> "$GITHUB_ENV"
           else
             gradle --no-daemon :app:assembleDebug
-            cp app/build/outputs/apk/debug/app-debug.apk "hasil/SugiHub-UJI-v1.0.$NOMOR_RAKIT.apk"
+            cp app/build/outputs/apk/debug/app-debug.apk "hasil/SugiParalel-UJI-v1.0.$NOMOR_RAKIT.apk"
             echo "JENIS=uji" >> "$GITHUB_ENV"
           fi
       - name: Terbitkan di halaman Releases
@@ -39,7 +39,7 @@ jobs:
           N: ${{ github.run_number }}
         run: |
           if [ "$JENIS" = resmi ]; then
-            gh release create "v1.0.$N" hasil/*.apk --target "$GITHUB_SHA" --title "Sugi Hub v1.0.$N" --notes "Versi resmi untuk member."
+            gh release create "v1.0.$N" hasil/*.apk --target "$GITHUB_SHA" --title "Sugi Paralel v1.0.$N" --notes "Versi resmi untuk member."
           else
-            gh release create "uji-v1.0.$N" hasil/*.apk --target "$GITHUB_SHA" --prerelease --title "Sugi Hub UJI v1.0.$N" --notes "Hanya untuk uji coba. Jangan dibagikan ke member."
+            gh release create "uji-v1.0.$N" hasil/*.apk --target "$GITHUB_SHA" --prerelease --title "Sugi Paralel UJI v1.0.$N" --notes "Hanya untuk uji coba. Jangan dibagikan ke member."
           fi

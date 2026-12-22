@@ -1,4 +1,4 @@
-# Sugi Hub by Suhu Digital
+# Sugi Paralel by Suhu Digital
 
 Aplikasi Android untuk membuka beberapa akun Muse milik sendiri, lengkap dengan 35 skill dan aturan Sugi.
 
@@ -8,8 +8,8 @@ Aplikasi Android untuk membuka beberapa akun Muse milik sendiri, lengkap dengan 
 
 ## Mendapatkan APK
 Setiap perubahan di cabang `main` dirakit otomatis. Hasilnya ada di halaman **Releases**.
-- Tanpa kunci: `SugiHub-UJI-...apk`, hanya untuk uji coba.
-- Dengan kunci (`SUGI_KUNCI` dan `SUGI_SANDI` di Settings > Secrets and variables > Actions): `SugiHub-...apk`, versi resmi.
+- Tanpa kunci: `SugiParalel-UJI-...apk`, hanya untuk uji coba.
+- Dengan kunci (`SUGI_KUNCI` dan `SUGI_SANDI` di Settings > Secrets and variables > Actions): `SugiParalel-...apk`, versi resmi.
 
 ## Mengubah skill, aturan, atau kabar
 - `konten/katalog.json`: skill dan aturan. Naikkan `versi` setiap kali isinya berubah.

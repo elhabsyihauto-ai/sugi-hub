@@ -30,11 +30,11 @@ android {
         debug {
             applicationIdSuffix '.uji'
             versionNameSuffix '-uji'
-            resValue 'string', 'nama_aplikasi', 'Sugi Hub Uji'
+            resValue 'string', 'nama_aplikasi', 'Sugi Paralel Uji'
         }
         release {
             minifyEnabled false
-            resValue 'string', 'nama_aplikasi', 'Sugi Hub'
+            resValue 'string', 'nama_aplikasi', 'Sugi Paralel'
             if (resmi) signingConfig signingConfigs.utama
         }
     }

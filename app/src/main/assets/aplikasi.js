@@ -31,7 +31,7 @@ function gambarAwal() {
   $('tambah').hidden = !D.didukung;
   $('keKabar').textContent = KB.length && ingat('kabar-dibaca') !== KB[0].id ? '📣 Kabar baru' : '📣 Kabar';
   $('akun').innerHTML = !D.didukung
-    ? '<div class="kosong"><b>Perlu diperbarui dulu</b>HP ini belum bisa memisahkan login tiap akun. Perbarui <b>Android System WebView</b> dan <b>Chrome</b> di Play Store, lalu buka lagi Sugi Hub.</div>'
+    ? '<div class="kosong"><b>Perlu diperbarui dulu</b>HP ini belum bisa memisahkan login tiap akun. Perbarui <b>Android System WebView</b> dan <b>Chrome</b> di Play Store, lalu buka lagi Sugi Paralel.</div>'
     : D.akun.map((a, i) => `<div class="kartu"><button class="buka" data-buka="${aman(a.id)}"><span class="no">${i + 1}</span><span><b>${aman(a.nama)}</b><span class="lb">${lalu(a.dibuka)}</span><span class="lb">${aman(statusAturan(a))}</span>${a.kuota ? '<span class="lb t">⏳ Kuota habis</span>' : ''}${a.catatan ? `<span class="ct">${aman(a.catatan)}</span>` : ''}</span></button><button class="titik" data-menu="${aman(a.id)}" aria-label="Menu ${aman(a.nama)}">⋮</button></div>`).join('')
       || '<div class="kosong"><b>Belum ada akun</b>Ketuk Tambah akun, lalu login sekali. Setelah itu tinggal ketuk kartunya.</div>';
 }

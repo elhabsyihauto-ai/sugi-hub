@@ -1,8 +1,9 @@
-# Catatan kerja Sugi Hub
+# Catatan kerja Sugi Paralel
 
 Pemilik proyek pemula dan bekerja dari HP. Jawab dalam bahasa Indonesia sederhana. Jangan mengubah kode sebelum ia bilang "mulai" atau "kerjakan".
 
 ## Keputusan tetap
+- Nama tampilan: Sugi Paralel (dulu Sugi Hub). Nama repo, `applicationId`, alias kunci, dan `window.SugiHub` sengaja tetap memakai nama lama; jangan diganti.
 - Android dulu, tanpa kode akses, untuk semua member. Warna krem #FAF3E3, emas #C9A24D, cokelat #3B2A1A, putih #FFFDF8.
 - Semua skill dan aturan tersedia di semua akun.
 - Tanpa fitur VPN, tanpa pindah akun otomatis saat kuota habis, tanpa mengirim pesan otomatis.
