@@ -16,3 +16,6 @@ Setiap perubahan di cabang `main` dirakit otomatis. Hasilnya ada di halaman **Re
 - `konten/kabar.json`: kabar terbaru ditaruh paling atas, dengan `id` baru.
 
 Aplikasi mengambil isi folder `konten/` saat dibuka, jadi member tidak perlu memasang ulang APK. Syaratnya repo ini publik.
+
+## Halaman web skill
+`index.html` menampilkan skill dari `konten/katalog.json` untuk iPhone, Mac, dan Windows: pilih, salin, tempel di Muse. Diterbitkan dengan GitHub Pages (cabang `main`, folder `/ (root)`). Mengubahnya tidak merakit APK baru.

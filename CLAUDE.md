@@ -14,6 +14,7 @@ Pemilik proyek pemula dan bekerja dari HP. Jawab dalam bahasa Indonesia sederhan
 - `Akun.java` daftar akun · `Konten.java` katalog dan kabar · `Pemasang.java` skrip pengisi kolom chat · `Unduhan.java` simpan foto/video.
 - `app/src/main/assets/`: tampilan daftar akun, skill, kabar. Berbicara ke Android lewat `window.SugiHub`. Jembatan ini tidak boleh dipasang ke halaman Muse.
 - `konten/`: isi yang bisa diperbarui tanpa APK baru. Alamat sumbernya di `Konten.SUMBER`.
+- `index.html` (akar repo): halaman web skill di GitHub Pages, membaca `konten/katalog.json` yang sama. Tidak ikut masuk APK.
 
 ## Aturan
 - Jangan pernah menaruh kunci tanda tangan atau sandinya di repo. Jangan mengganti kunci: APK dengan kunci lain tidak bisa memperbarui yang sudah terpasang.

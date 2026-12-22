@@ -2,7 +2,7 @@ name: Rakit APK
 on:
   push:
     branches: [main]
-    paths-ignore: ['konten/**', '**.md']
+    paths-ignore: ['konten/**', '**.md', 'index.html', '.nojekyll']
   workflow_dispatch:
 permissions:
   contents: write
