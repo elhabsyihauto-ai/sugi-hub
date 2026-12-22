@@ -42,7 +42,13 @@ await muse('window.akun=2'); await minta('{audio:true}'); h = await hasil(); cek
 await js(DAFTAR, 'S.buka(JSON.parse(JSON.parse(S.data()).akun)[0].id)'); await tidur(2);
 cek('kembali ke akun 1: rekaman tadi sudah berhenti', await muse('window.akun+" "+arus.getTracks()[0].readyState') === '1 ended');
 await minta('{audio:true}'); h = await hasil(); cek('akun 1: mikrofon jalan lagi', h === 'boleh audio live', h);
-rumah(); await tidur(2); buka(); await tidur(1); cek('keluar aplikasi: rekaman berhenti', await muse('arus.getTracks()[0].readyState') === 'ended');
+// Android boleh menunda onStop beberapa detik, jadi tunggu sampai aplikasi benar-benar berhenti terlihat.
+const keadaan = () => (sh(`dumpsys activity activities | grep -A40 "ActivityRecord.*${PKG}" | grep -m1 -o "state=[A-Z]*" || true`) || '?');
+await muse('window.berhentiPada=0;arus.getTracks()[0].addEventListener("ended",()=>{window.berhentiPada=Date.now()});window.mulaiPada=Date.now()');
+rumah(); let k = '', d = 0; for (; d < 15; d++) { await tidur(1); k = keadaan(); if (/STOPPED/.test(k)) break; }
+await tidur(2); buka(); await tidur(3);
+h = await muse('JSON.stringify([window.akun,arus.getTracks()[0].readyState,berhentiPada&&berhentiPada-mulaiPada])');
+cek('keluar aplikasi: rekaman berhenti', /ended/.test(h || ''), `${h} ${k} ${d + 1}s`);
 
 const LAIN = /facebook\.com/;
 await muse('location.href="https://www.facebook.com/robots.txt"'); await tidur(4);
