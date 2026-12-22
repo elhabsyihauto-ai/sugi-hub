@@ -20,7 +20,7 @@ jobs:
           sudo chmod 666 /dev/kvm
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
-          G='system-images;android-35;google_apis;x86_64'
+          G='system-images;android-36;google_apis;x86_64'
           (yes || true) | sdkmanager --licenses >/dev/null
           sdkmanager emulator platform-tools "$G" >/dev/null
           echo no | avdmanager create avd -n uji -k "$G" -d pixel_6 --force

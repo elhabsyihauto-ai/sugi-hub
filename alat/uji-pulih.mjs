@@ -36,7 +36,9 @@ sh('settings put global hidden_api_policy 1; logcat -c');
 adb('install', '-r', process.argv[2]);
 console.log('WebView', sh('dumpsys package com.google.android.webview | grep -m1 versionName'));
 buka();
-cek('daftar akun tampil', await js(DAFTAR, 'D.didukung') === true);
+const siap = await js(DAFTAR, 'S.data()');
+cek('daftar akun tampil dan akun terpisah didukung', /"didukung":true/.test(siap || ''), siap);
+if (gagal) { console.log(layar().slice(0, 1500)); try { console.log(await (await fetch('http://127.0.0.1:9333/json')).text()); } catch (e) { console.log(String(e), sh('grep -a devtools /proc/net/unix || true')); } process.exit(1); }
 await js(DAFTAR, 'S.tambah()');
 cek('akun terbuka', await diAkun());
 cek('halaman Muse termuat', !!(await js(MUSE, 'location.href')), await js(MUSE, 'location.href+" | "+document.title'));
