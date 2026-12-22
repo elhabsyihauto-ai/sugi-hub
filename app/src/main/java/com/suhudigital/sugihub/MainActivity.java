@@ -1,5 +1,6 @@
 package com.suhudigital.sugihub;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -8,12 +9,14 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Parcel;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -40,6 +43,7 @@ import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -73,6 +77,10 @@ public class MainActivity extends Activity {
     /** Akun dan halaman yang ditinggalkan, untuk dipulihkan bila HP menutupnya. */
     private Bundle titipan;
     private boolean diDepan, perluPulih;
+    /** Permintaan mikrofon dari Muse yang sedang menunggu jawaban pengguna. */
+    private PermissionRequest mintaMik;
+    private WebView mintaMikDari;
+    private boolean menungguIzin;
     private ValueCallback<Uri[]> pemilihBerkas;
 
     @Override
@@ -301,7 +309,7 @@ public class MainActivity extends Activity {
         for (Map.Entry<String, WebView> e : new ArrayList<>(terbuka.entrySet())) {
             boolean ini = e.getKey().equals(id);
             e.getValue().setVisibility(ini ? View.VISIBLE : View.GONE);
-            if (ini) e.getValue().onResume(); else e.getValue().onPause();
+            if (ini) e.getValue().onResume(); else { hentikanMikrofon(e.getValue()); e.getValue().onPause(); }
         }
         akun.ubah(id, "dibuka", System.currentTimeMillis());
         terbuka.get(id);
@@ -326,6 +334,8 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         unduhan.siapkan(w);
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT))
+            WebViewCompat.addDocumentStartJavaScript(w, CATAT_MIK, Collections.singleton("https://muse.ai"));
         w.setDownloadListener((url, agen, sifat, mime, n) -> unduhan.mulai(w, profil.getCookieManager(), url, agen, sifat, mime));
         w.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -352,7 +362,8 @@ public class MainActivity extends Activity {
                 kemajuan.setProgress(n);
                 kemajuan.setVisibility(n < 100 ? View.VISIBLE : View.INVISIBLE);
             }
-            @Override public void onPermissionRequest(PermissionRequest r) { r.deny(); }
+            @Override public void onPermissionRequest(PermissionRequest r) { mintaMikrofon(w, r); }
+            @Override public void onPermissionRequestCanceled(PermissionRequest r) { if (r == mintaMik) { mintaMik = null; mintaMikDari = null; } }
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> k, FileChooserParams p) { return pilihBerkas(k, p); }
         });
         return w;
@@ -380,7 +391,7 @@ public class MainActivity extends Activity {
     private void keDaftar() {
         giliranPasang++;
         WebView w = kini();
-        if (w != null) w.onPause();
+        if (w != null) { hentikanMikrofon(w); w.onPause(); }
         aktif = null;
         lupakanTitipan();
         js("keAwal()");
@@ -412,6 +423,64 @@ public class MainActivity extends Activity {
         if (layarAkun.getVisibility() == View.VISIBLE) { mundur(); return; }
         tampilan.evaluateJavascript("kembali()", r -> { if (!"true".equals(r)) moveTaskToBack(true); });
     }
+
+    // ---------- Mikrofon ----------
+
+    /** Mencatat rekaman yang dibuka Muse, supaya bisa dihentikan saat akunnya ditinggalkan. */
+    private static final String CATAT_MIK =
+        "(function(){var m=navigator.mediaDevices;if(!m||window.__sugiMik)return;var a=[],g=m.getUserMedia.bind(m);"
+        + "m.getUserMedia=function(c){return g(c).then(function(s){a.push(s);return s})};"
+        + "window.__sugiMik=function(){a.forEach(function(s){s.getTracks().forEach(function(t){"
+        + "if(t.readyState==='live'){t.stop();t.dispatchEvent(new Event('ended'))}})});a=[]}})()";
+
+    private static void hentikanMikrofon(WebView w) { w.evaluateJavascript("window.__sugiMik&&window.__sugiMik()", null); }
+
+    private boolean mikrofonDiizinkan() { return checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED; }
+
+    /** Hanya suara, hanya untuk https://muse.ai, dan hanya dari akun yang sedang terbuka. Selain itu ditolak. */
+    private void mintaMikrofon(WebView w, PermissionRequest r) {
+        Uri asal = r.getOrigin();
+        String[] minta = r.getResources();
+        boolean muse = "https".equals(asal.getScheme()) && "muse.ai".equals(asal.getHost()) && (asal.getPort() == -1 || asal.getPort() == 443);
+        boolean suaraSaja = minta.length == 1 && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(minta[0]);
+        if (!muse || !suaraSaja || w != kini() || !(diDepan || menungguIzin)) { r.deny(); return; }
+        if (mikrofonDiizinkan()) { r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE}); return; }
+        if (mintaMik != null) mintaMik.deny();
+        mintaMik = r;
+        mintaMikDari = w;
+        if (menungguIzin) return;
+        menungguIzin = true;
+        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 9);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int kode, String[] izin, int[] hasil) {
+        super.onRequestPermissionsResult(kode, izin, hasil);
+        if (kode != 9) return;
+        menungguIzin = false;
+        boolean ya = mikrofonDiizinkan();
+        PermissionRequest r = mintaMik;
+        WebView w = mintaMikDari;
+        mintaMik = null;
+        mintaMikDari = null;
+        if (r != null) { if (ya && w == kini()) r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE}); else r.deny(); }
+        if (!ya && hasil.length > 0) petunjukMikrofon();
+    }
+
+    private void petunjukMikrofon() {
+        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("Mikrofon belum diizinkan");
+        if (shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO))
+            b.setMessage("Untuk bicara ke Muse, tekan lagi tombol mikrofon, lalu pilih Izinkan.").setPositiveButton("Mengerti", null);
+        else b.setMessage("Ketuk Buka Pengaturan, pilih Izin, lalu Mikrofon, dan izinkan. Setelah itu tekan lagi tombol mikrofon di Muse.")
+            .setPositiveButton("Buka Pengaturan", (d, n) -> {
+                try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))); }
+                catch (ActivityNotFoundException e) { pesan("Buka Pengaturan HP, lalu pilih Aplikasi dan Sugi Paralel."); }
+            }).setNegativeButton("Nanti", null);
+        b.show();
+    }
+
+    /** Aplikasi tidak terlihat lagi: rekaman tidak boleh berlanjut diam-diam. */
+    @Override protected void onStop() { super.onStop(); WebView w = kini(); if (w != null) hentikanMikrofon(w); }
 
     // ---------- Memasang skill ke kolom chat ----------
 
@@ -546,7 +615,7 @@ public class MainActivity extends Activity {
         diDepan = false;
         if (aktif != null && !isFinishing()) {
             titipkan();
-            if (!isChangingConfigurations()) Penahan.mulai(this);
+            if (!isChangingConfigurations() && !menungguIzin) Penahan.mulai(this);
         }
         if (didukung) for (String id : terbuka.keySet()) { Profile p = ProfileStore.getInstance().getProfile(id); if (p != null) p.getCookieManager().flush(); }
     }

@@ -1,0 +1,35 @@
+// Pembantu uji: menggerakkan aplikasi lewat adb dan alat pengembang WebView.
+import {execFileSync} from 'node:child_process';
+export const PKG = 'com.suhudigital.sugihub.uji', AKT = `${PKG}/com.suhudigital.sugihub.MainActivity`;
+export const adb = (...a) => execFileSync('adb', a, {encoding: 'utf8', maxBuffer: 5e7});
+export const sh = c => adb('shell', c).trim();
+export const tidur = d => new Promise(r => setTimeout(r, d * 1000));
+export const pid = () => { try { return sh(`pidof ${PKG}`); } catch { return ''; } };
+export const layar = () => { try { return adb('exec-out', 'uiautomator', 'dump', '/dev/tty'); } catch { return ''; } };
+export const buka = () => sh(`am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n ${AKT}`);
+export const rumah = () => sh('input keyevent HOME');
+export const layanan = () => sh(`dumpsys activity services ${PKG}`).includes('isForeground=true');
+export let gagal = 0;
+export const cek = (n, ok, info = '') => { console.log(`${ok ? 'OK   ' : 'GAGAL'} ${n} ${info}`); if (!ok) gagal++; };
+
+/** Menjalankan kode di halaman lewat alat pengembang (hanya ada di versi uji). */
+export async function js(cocok, kode, tampak = false) {
+  let salah;
+  for (let i = 0; i < 20; i++) {
+    try {
+      adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${pid()}`);
+      const h = (await (await fetch('http://127.0.0.1:9333/json')).json()).find(x => cocok.test(x.url) && (!tampak || /"visible":true/.test(x.description)));
+      if (h) return await new Promise((ya, tidak) => {
+        const w = new WebSocket(h.webSocketDebuggerUrl); setTimeout(() => tidak(new Error('lama')), 8000);
+        w.onerror = () => tidak(new Error('ws'));
+        w.onopen = () => w.send(JSON.stringify({id: 1, method: 'Runtime.evaluate', params: {expression: kode, returnByValue: true, userGesture: true}}));
+        w.onmessage = m => { const d = JSON.parse(m.data); if (d.id === 1) { w.close(); ya(d.result.result.value); } };
+      });
+    } catch (e) { salah = e; }
+    await tidur(1);
+  }
+  if (salah) console.log('  alat pengembang:', String(salah).slice(0, 200));
+  return undefined;
+}
+export const DAFTAR = /appassets/, MUSE = /muse\.ai/;
+export const diAkun = async () => { for (let i = 0; i < 10; i++) { if (/Muat ulang/.test(layar())) return true; await tidur(1); } return false; };

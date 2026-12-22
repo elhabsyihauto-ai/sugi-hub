@@ -1,41 +1,9 @@
 // Meniru pengguna yang keluar mengambil kode login lalu kembali. Butuh adb dan Android yang menyala.
-import {execFileSync} from 'node:child_process';
-const PKG = 'com.suhudigital.sugihub.uji', AKT = `${PKG}/com.suhudigital.sugihub.MainActivity`;
-const adb = (...a) => execFileSync('adb', a, {encoding: 'utf8', maxBuffer: 5e7});
-const sh = c => adb('shell', c).trim();
-const tidur = d => new Promise(r => setTimeout(r, d * 1000));
-const pid = () => { try { return sh(`pidof ${PKG}`); } catch { return ''; } };
-const layar = () => { try { return adb('exec-out', 'uiautomator', 'dump', '/dev/tty'); } catch { return ''; } };
-const buka = () => sh(`am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n ${AKT}`);
-const rumah = () => sh('input keyevent HOME');
-const layanan = () => sh(`dumpsys activity services ${PKG}`).includes('isForeground=true');
-let gagal = 0;
-const cek = (n, ok, info = '') => { console.log(`${ok ? 'OK   ' : 'GAGAL'} ${n} ${info}`); if (!ok) gagal++; };
-
-/** Menjalankan kode di halaman lewat alat pengembang (hanya ada di versi uji). */
-async function js(cocok, kode) {
-  let salah;
-  for (let i = 0; i < 20; i++) {
-    try {
-      adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${pid()}`);
-      const h = (await (await fetch('http://127.0.0.1:9333/json')).json()).find(x => cocok.test(x.url));
-      if (h) return await new Promise((ya, tidak) => {
-        const w = new WebSocket(h.webSocketDebuggerUrl); setTimeout(() => tidak(new Error('lama')), 8000);
-        w.onerror = () => tidak(new Error('ws'));
-        w.onopen = () => w.send(JSON.stringify({id: 1, method: 'Runtime.evaluate', params: {expression: kode, returnByValue: true, userGesture: true}}));
-        w.onmessage = m => { const d = JSON.parse(m.data); if (d.id === 1) { w.close(); ya(d.result.result.value); } };
-      });
-    } catch (e) { salah = e; }
-    await tidur(1);
-  }
-  if (salah) console.log('  alat pengembang:', String(salah).slice(0, 200));
-  return undefined;
-}
-const DAFTAR = /appassets/, MUSE = /muse\.ai/;
-const diAkun = async () => { for (let i = 0; i < 10; i++) { if (/Muat ulang/.test(layar())) return true; await tidur(1); } return false; };
+import {PKG, adb, sh, tidur, pid, layar, buka, rumah, layanan, gagal, cek, js, DAFTAR, MUSE, diAkun} from './bantu.mjs';
 
 sh('settings put global hidden_api_policy 1; logcat -c');
-adb('install', '-r', process.argv[2]);
+try { adb('uninstall', PKG); } catch { /* belum terpasang */ }
+adb('install', process.argv[2]);
 console.log('WebView', sh('dumpsys package com.google.android.webview | grep -m1 versionName'));
 buka();
 const siap = await js(DAFTAR, 'S.data()');
