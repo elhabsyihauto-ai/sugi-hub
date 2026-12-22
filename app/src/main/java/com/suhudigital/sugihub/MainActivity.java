@@ -13,6 +13,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Parcel;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -52,6 +53,9 @@ public class MainActivity extends Activity {
     /** Situs yang dibuka di dalam aplikasi. Selain ini dibuka di browser. */
     private static final String[] DALAM = {"muse.ai", "meta.com", "meta.ai", "facebook.com", "instagram.com"};
     private static final int MAKS_TERBUKA = 3;
+    /** Bila aplikasi sempat ditutup HP, akun terakhir dibuka lagi selama belum lewat dari ini. */
+    private static final long BATAS_PULIH = 15 * 60_000;
+    private static final int BATAS_KEADAAN = 200_000;
 
     private final Handler utas = new Handler(Looper.getMainLooper());
     /** Akun yang sedang hidup, urut dari yang paling lama tidak dipakai. */
@@ -66,6 +70,9 @@ public class MainActivity extends Activity {
     private String aktif;
     private boolean didukung;
     private int giliranPasang;
+    /** Akun dan halaman yang ditinggalkan, untuk dipulihkan bila HP menutupnya. */
+    private Bundle titipan;
+    private boolean diDepan, perluPulih;
     private ValueCallback<Uri[]> pemilihBerkas;
 
     @Override
@@ -86,6 +93,54 @@ public class MainActivity extends Activity {
         setContentView(akar);
         tampilan.loadUrl(HALAMAN);
         perbaruiKonten();
+        Bundle t = b == null ? null : b.getBundle("titipan");
+        pulihkan(t != null ? t : titipanTersimpan());
+    }
+
+    // ---------- Memulihkan halaman yang ditinggalkan ----------
+
+    private void titipkan() {
+        WebView w = kini();
+        if (w == null) return;
+        titipan = new Bundle();
+        titipan.putString("id", aktif);
+        titipan.putString("halaman", w.getUrl());
+        Bundle k = new Bundle();
+        if (w.saveState(k) != null && ukuran(k) < BATAS_KEADAAN) titipan.putBundle("keadaan", k);
+        getSharedPreferences("titipan", MODE_PRIVATE).edit().putString("id", aktif)
+            .putString("halaman", w.getUrl()).putLong("waktu", System.currentTimeMillis()).commit();
+    }
+
+    private void lupakanTitipan() {
+        titipan = null;
+        perluPulih = false;
+        getSharedPreferences("titipan", MODE_PRIVATE).edit().clear().apply();
+    }
+
+    private Bundle titipanTersimpan() {
+        android.content.SharedPreferences p = getSharedPreferences("titipan", MODE_PRIVATE);
+        long lama = System.currentTimeMillis() - p.getLong("waktu", 0);
+        if (lama < 0 || lama > BATAS_PULIH) return null;
+        Bundle t = new Bundle();
+        t.putString("id", p.getString("id", ""));
+        t.putString("halaman", p.getString("halaman", null));
+        return t;
+    }
+
+    private void pulihkan(Bundle t) {
+        if (t == null) return;
+        titipan = t;
+        buka(t.getString("id", ""), t.getString("halaman"), t.getBundle("keadaan"));
+    }
+
+    private static int ukuran(Bundle b) {
+        Parcel p = Parcel.obtain();
+        try { p.writeBundle(b); return p.dataSize(); } finally { p.recycle(); }
+    }
+
+    @Override protected void onSaveInstanceState(Bundle b) {
+        super.onSaveInstanceState(b);
+        if (aktif != null && titipan != null) b.putBundle("titipan", titipan);
     }
 
     /** Menghapus data login milik akun yang sudah dihapus dari daftar. */
@@ -229,7 +284,9 @@ public class MainActivity extends Activity {
         v.setPadding(dp(16), 0, dp(16), 0);
     }
 
-    private void buka(String id) {
+    private void buka(String id) { buka(id, null, null); }
+
+    private void buka(String id, String halaman, Bundle keadaan) {
         if (!didukung || !akun.ada(id)) return;
         if (!id.equals(aktif)) giliranPasang++;
         aktif = id;
@@ -238,7 +295,7 @@ public class MainActivity extends Activity {
             w = buatMuse(id);
             terbuka.put(id, w);
             wadah.addView(w, penuh());
-            w.loadUrl(MUSE);
+            if (keadaan == null || w.restoreState(keadaan) == null) w.loadUrl(halaman != null && boleh(Uri.parse(halaman)) ? halaman : MUSE);
         }
         while (terbuka.size() > MAKS_TERBUKA) lepas(terbuka.keySet().iterator().next());
         for (Map.Entry<String, WebView> e : new ArrayList<>(terbuka.entrySet())) {
@@ -284,6 +341,7 @@ public class MainActivity extends Activity {
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
                 boolean ini = id.equals(aktif);
                 lepas(id);
+                if (ini && !diDepan && !d.didCrash() && titipan != null) { giliranPasang++; perluPulih = true; return true; }
                 if (ini) { pesan("Halaman akun tertutup karena memori penuh. Buka lagi akunnya."); keDaftar(); }
                 return true;
             }
@@ -324,6 +382,7 @@ public class MainActivity extends Activity {
         WebView w = kini();
         if (w != null) w.onPause();
         aktif = null;
+        lupakanTitipan();
         js("keAwal()");
         perlihatkanAkun(false);
     }
@@ -482,9 +541,23 @@ public class MainActivity extends Activity {
 
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
 
-    @Override protected void onPause() { super.onPause(); if (didukung) for (String id : terbuka.keySet()) { Profile p = ProfileStore.getInstance().getProfile(id); if (p != null) p.getCookieManager().flush(); } }
+    @Override protected void onPause() {
+        super.onPause();
+        diDepan = false;
+        if (aktif != null && !isFinishing()) {
+            titipkan();
+            if (!isChangingConfigurations()) Penahan.mulai(this);
+        }
+        if (didukung) for (String id : terbuka.keySet()) { Profile p = ProfileStore.getInstance().getProfile(id); if (p != null) p.getCookieManager().flush(); }
+    }
 
-    @Override protected void onResume() { super.onResume(); if (tampilan != null && layarAkun.getVisibility() != View.VISIBLE) js("window.segar&&segar()"); }
+    @Override protected void onResume() {
+        super.onResume();
+        diDepan = true;
+        Penahan.berhenti(this);
+        if (perluPulih) { perluPulih = false; pulihkan(titipan); }
+        if (tampilan != null && layarAkun.getVisibility() != View.VISIBLE) js("window.segar&&segar()");
+    }
 
     @Override
     protected void onDestroy() {
