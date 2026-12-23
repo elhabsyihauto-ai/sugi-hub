@@ -12,10 +12,12 @@ Pemilik proyek pemula dan bekerja dari HP. Jawab dalam bahasa Indonesia sederhan
 ## Susunan
 - `app/src/main/java/.../MainActivity.java`: layar akun, tab, pemasangan skill. Setiap akun = satu profil WebView (`WebViewCompat.setProfile`, dipanggil sebelum apa pun).
 - `Akun.java` daftar akun · `Konten.java` katalog dan kabar · `Pemasang.java` skrip pengisi kolom chat · `Unduhan.java` simpan foto/video.
-- `app/src/main/assets/`: tampilan daftar akun, skill, kabar. Berbicara ke Android lewat `window.SugiHub`. `latar/` = 63 gambar dinding buatan pemilik (Google Flow), `pintu/` = gambar dua pintu kiriman pemilik, `skill/<id>.webp` = gambar bulat tiap skill (264 px); skill tanpa gambar memakai emoji `stiker`. Jembatan ini tidak boleh dipasang ke halaman Muse.
+- `app/src/main/assets/`: tampilan daftar akun, skill, kabar. Berbicara ke Android lewat `window.SugiHub`. `latar/` = 63 gambar dinding buatan pemilik (Google Flow), `pintu/` = gambar pintu (muse dan flow kiriman pemilik, gpt sementara memakai robot dari `latar/10`), `skill/<id>.webp` = gambar bulat tiap skill (264 px); skill tanpa gambar memakai emoji `stiker`. Jembatan ini tidak boleh dipasang ke halaman Muse.
 - `konten/`: isi yang bisa diperbarui tanpa APK baru. Alamat sumbernya di `Konten.SUMBER`.
 - `index.html` (akar repo): halaman web skill di GitHub Pages, membaca `konten/katalog.json` yang sama. Tidak ikut masuk APK.
-- Halaman awal = dua pintu: Muse AI (`awal`) dan Google Flow (`flow`). Google melarang login di WebView, jadi Flow dibuka di Chrome lewat `https://labs.google/fx/tools/flow?authuser=<email>` (`bukaChrome`), satu tab Chrome per akun. Jangan menyamarkan WebView sebagai browser. Email disimpan di HP saja dan disamarkan di layar.
+- Halaman awal = tiga pintu: Muse AI (`awal`), Google Flow (`flow`), dan ChatGPT (layar `skill` dengan `gpt = true`).
+- ChatGPT: skill disalin ke papan klip, lalu chatgpt.com dibuka di Chrome; menempel dan mengirim tetap oleh pengguna. Teksnya di `konten/gpt.json` (26 skill, hasilnya prompt untuk Flow), dibuat dari `alat/buat-gpt.py`: ubah di sana, jangan di JSON-nya. Judul dan gambar dari `katalog.json`. Penjaganya `alat/uji-gpt.mjs`.
+- Google melarang login di WebView, jadi Flow dibuka di Chrome lewat `https://labs.google/fx/tools/flow?authuser=<email>` (`bukaChrome`), satu tab Chrome per akun. Jangan menyamarkan WebView sebagai browser. Email disimpan di HP saja dan disamarkan di layar.
 - Hanya akun yang sedang dipakai yang hidup (`lepasLain`), untuk hemat baterai dan memori. Halaman terakhirnya diingat di `jejak` dan dibuka lagi saat kembali. Penjaganya `alat/uji-hemat.mjs`.
 - Login akun yang terbuka disimpan ke HP tiap 2 detik (`simpanBerkala`). Penjaganya `alat/uji-simpan.mjs`.
 - Mikrofon: hanya audio, hanya `https://muse.ai`, hanya akun yang sedang terbuka (`mintaMikrofon`). Rekaman dihentikan saat pindah akun atau aplikasi ditinggal.

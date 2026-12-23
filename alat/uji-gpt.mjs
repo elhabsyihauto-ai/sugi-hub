@@ -1,0 +1,48 @@
+// Pintu ChatGPT: skill tersalin utuh, lalu Chrome membuka chatgpt.com. Halamannya sengaja tidak dimuat.
+import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {PKG, adb, sh, tidur, buka, gagal, cek, js, DAFTAR} from './bantu.mjs';
+const potret = n => {
+  const png = execFileSync('adb', ['exec-out', 'screencap', '-p'], {maxBuffer: 5e7});
+  const b = execFileSync('python3', ['-c', 'import sys,io,base64\nfrom PIL import Image\nm=Image.open(io.BytesIO(sys.stdin.buffer.read())).convert("RGB");m.thumbnail((540,1300));o=io.BytesIO();m.save(o,"WEBP",quality=70);print(base64.b64encode(o.getvalue()).decode())'], {input: png, encoding: 'utf8'}).trim();
+  b.match(/.{1,3000}/g).forEach((p, i) => console.log(`GAMBAR ${n} ${i} ${p}`));
+};
+const G = JSON.parse(readFileSync('konten/gpt.json', 'utf8')).skill;
+sh('logcat -c');
+try { adb('uninstall', PKG); } catch { /* belum terpasang */ }
+adb('install', process.argv[2]);
+const siap = async () => { for (let i = 0; i < 30; i++) { if (await js(DAFTAR, 'typeof S==="object"&&document.readyState==="complete"')) return true; await tidur(1); } return false; };
+const depan = () => (sh('dumpsys activity activities').match(/topResumedActivity=.*/) || [''])[0];
+const adaChrome = sh('pm list packages com.android.chrome').includes('chrome');
+console.log(`OK    Chrome ${adaChrome ? 'tersedia' : 'TIDAK tersedia, hanya pesannya yang diuji'}`);
+if (adaChrome) sh(`am set-debug-app --persistent com.android.chrome; echo 'chrome --disable-fre --no-default-browser-check --no-first-run --host-resolver-rules="MAP chatgpt.com 127.0.0.1"' > /data/local/tmp/chrome-command-line`);
+buka(); cek('aplikasi siap', await siap());
+cek('pintu menyebut jumlah skill', await js(DAFTAR, '$("nGpt").textContent') === G.length + ' skill');
+await js(DAFTAR, '$("pintuGpt").click();1'); await tidur(1); potret('gpt');
+cek('daftar skill ChatGPT', await js(DAFTAR, 'layar+gpt+document.querySelectorAll("#daftar .k").length') === 'skilltrue' + G.length);
+/** Menempel sungguhan ke kolom sementara di halaman aplikasi, lalu membandingkan isinya. */
+async function tempelan() {
+  await js(DAFTAR, 'document.getElementById("uji")?.remove();window.t=document.createElement("textarea");t.id="uji";t.style="position:fixed;top:0;left:0;height:80px;z-index:9";document.body.append(t);t.focus();1');
+  await tidur(1); sh('input keyevent 279'); await tidur(2);
+  const isi = await js(DAFTAR, 't.value'); await js(DAFTAR, 't.remove();1'); return isi;
+}
+for (const id of ['sugi-horor', 'sugi-model-baju']) {
+  await js(DAFTAR, `detailGpt("${id}");1`); await tidur(1); if (id === 'sugi-horor') potret('gptskill');
+  await js(DAFTAR, 'document.querySelector("[data-a=buka]").click();1'); await tidur(5);
+  const d = depan(), niat = sh('dumpsys activity activities').match(/dat=https\S+/g) || [];
+  if (adaChrome) {
+    cek(`${id}: Chrome tampil`, d.includes('com.android.chrome'), d.slice(0, 120));
+    cek(`${id}: alamat ChatGPT`, niat.some(x => x.includes('chatgpt.com')), niat.join(' ').slice(0, 200));
+  } else cek(`${id}: tanpa Chrome tetap di aplikasi`, d.includes(PKG));
+  buka(); await tidur(2);
+  cek(`${id}: kembali ke daftar skill`, depan().includes(PKG) && await js(DAFTAR, 'layar+gpt') === 'skilltrue');
+  const isi = await tempelan(), asli = G.find(x => x.id === id).teks;
+  cek(`${id}: teks tersalin utuh`, isi === asli, `${(isi || '').length} dari ${asli.length} huruf`);
+}
+cek('masuk ke Terakhir dipakai', await js(DAFTAR, 'JSON.stringify(ingat("terakhir-gpt"))') === '["sugi-model-baju","sugi-horor"]');
+await js(DAFTAR, '$("gptKeFlow").click();1'); cek('tombol ke Google Flow', await js(DAFTAR, 'layar') === 'flow');
+await js(DAFTAR, 'kembali();keAwal();bukaSkill("");1');
+cek('skill Muse tidak berubah', await js(DAFTAR, 'gpt+" "+document.querySelectorAll("#daftar .k").length+" "+$("aturan").hidden+" "+$("caraGpt").hidden') === 'false 35 false true');
+await js(DAFTAR, 'detail("sugi-horor");1'); cek('detail Muse tetap memasang ke Muse', (await js(DAFTAR, '$("d").textContent')).includes('Pasang ke'));
+cek('tidak ada crash', !sh('logcat -d -b crash || true').includes(`Process: ${PKG}`));
+process.exitCode = gagal ? 1 : 0;

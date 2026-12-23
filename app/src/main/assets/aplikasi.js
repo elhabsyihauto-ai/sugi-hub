@@ -1,7 +1,7 @@
 'use strict';
 const S = window.SugiHub, $ = i => document.getElementById(i);
 const aman = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-let D = {akun: [], didukung: true}, K = {skill: [], aturan: {versi: ''}}, KB = [], F = [], layar = 'pintu', asalKabar = 'pintu', target = '', kat = 'Semua';
+let D = {akun: [], didukung: true}, K = {skill: [], aturan: {versi: ''}}, KB = [], F = [], G = [], gpt = false, layar = 'pintu', asalKabar = 'pintu', target = '', kat = 'Semua';
 const ingat = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
 
 function muat() {
@@ -11,6 +11,8 @@ function muat() {
 function muatUlangKonten() {
   try { K = JSON.parse(S.katalog()); } catch { K = {skill: [], aturan: {versi: ''}}; }
   try { KB = JSON.parse(S.kabar()).kabar || []; } catch { KB = []; }
+  // Skill versi ChatGPT memakai judul dan gambar dari katalog yang sama, hanya teksnya berbeda.
+  try { G = JSON.parse(S.gpt()).skill.map(g => { const x = K.skill.find(s => s.id === g.id); return x && {...x, ...g}; }).filter(Boolean); } catch { G = []; }
   segar();
 }
 const cariAkun = id => D.akun.find(a => a.id === id);
@@ -30,7 +32,7 @@ function segar() { muat(); gambarPintu(); gambarAwal(); gambarFlow(); if (layar 
 
 function gambarPintu() {
   const n = l => l.length + ' akun', k = KB.length && ingat('kabar-dibaca') !== KB[0].id ? '📣 Kabar baru' : '📣 Kabar';
-  $('nMuse').textContent = n(D.akun); $('nFlow').textContent = n(F);
+  $('nMuse').textContent = n(D.akun); $('nFlow').textContent = n(F); $('nGpt').textContent = G.length + ' skill';
   document.querySelectorAll('[data-kabar]').forEach(b => { b.textContent = k; });
 }
 /** Email disamarkan di layar supaya aman saat pengguna membagikan tangkapan layar. */
@@ -50,13 +52,14 @@ function gambarAwal() {
 
 function pindah(l) { layar = l; for (const x of ['pintu', 'awal', 'flow', 'skill', 'kabar']) $(x).hidden = x !== l; if ($('dlg').open) $('dlg').close(); scrollTo(0, 0); }
 function keAwal() { target = ''; pindah('awal'); segar(); }
-function bukaSkill(id) { target = id || ''; kat = 'Semua'; $('cari').value = ''; pindah('skill'); segar(); }
+function bukaSkill(id, untukGpt) { target = id || ''; gpt = !!untukGpt; kat = 'Semua'; $('cari').value = ''; pindah('skill'); segar(); }
 function kembali() {
   if ($('dlg').open) { $('dlg').close(); return true; }
   if (layar === 'pintu') return false;
   if (layar === 'awal' || layar === 'flow') { pindah('pintu'); segar(); return true; }
   if (layar === 'kabar') { pindah(asalKabar); segar(); return true; }
   if (layar === 'skill' && target) { S.tutup(); return true; }
+  if (layar === 'skill' && gpt) { pindah('pintu'); segar(); return true; }
   keAwal(); return true;
 }
 
@@ -65,17 +68,18 @@ const stiker = x => `<div class="st w${[...new Set(K.skill.map(s => s.kategori))
 // Skill baru dari katalog mungkin belum punya gambar: tampilkan emojinya saja.
 document.addEventListener('error', e => { if (e.target.matches && e.target.matches('.st img')) e.target.remove(); }, true);
 function gambarSkill() {
-  const a = cariAkun(target), p = a && a.pasang || {}, q = $('cari').value.trim().toLowerCase();
-  $('untuk').textContent = a ? 'Untuk ' + a.nama : 'Semua skill bisa dipakai di semua akun';
+  const a = cariAkun(target), p = a && a.pasang || {}, semua = gpt ? G : K.skill, q = $('cari').value.trim().toLowerCase();
+  $('judulSkill').textContent = gpt ? 'ChatGPT' : 'Skill Sugi'; $('aturan').hidden = gpt; $('caraGpt').hidden = !gpt;
+  $('untuk').textContent = gpt ? 'Skill Sugi jadi prompt untuk Flow' : a ? 'Untuk ' + a.nama : 'Semua skill bisa dipakai di semua akun';
   $('aturan').innerHTML = `⚡ Aktifkan semua aturan Sugi<small>${a ? aman(statusAturan(a)) + '. ' : ''}Cukup sekali di tiap akun</small>`;
-  const kats = ['Semua', ...new Set(K.skill.map(x => x.kategori))];
+  const kats = ['Semua', ...new Set(semua.map(x => x.kategori))];
   $('chips').innerHTML = kats.map(k => `<button aria-pressed="${k === kat}" data-k="${aman(k)}">${aman(k)}</button>`).join('');
   const kartu = x => { const v = p[x.id]; return `<button class="k" data-s="${aman(x.id)}">${stiker(x)}<div><b>${aman(x.judul)}</b><span>${aman(x.ringkas)}</span>${v ? `<em>${v === x.versi ? 'Pernah dipasang di akun ini' : 'Ada versi baru, pasang ulang'}</em>` : ''}</div></button>`; };
   const cocok = x => (kat === 'Semua' || x.kategori === kat) && (!q || [x.judul, x.ringkas, x.kategori, ...(x.siapkan || [])].join(' ').toLowerCase().includes(q));
   let h = '';
-  const t = (ingat('terakhir') || []).map(i => K.skill.find(x => x.id === i)).filter(Boolean);
+  const t = (ingat(gpt ? 'terakhir-gpt' : 'terakhir') || []).map(i => semua.find(x => x.id === i)).filter(Boolean);
   if (kat === 'Semua' && !q && t.length) h += `<h2>Terakhir dipakai</h2><div class="g">${t.map(kartu).join('')}</div>`;
-  for (const k of kats.slice(1)) { const l = K.skill.filter(x => x.kategori === k && cocok(x)); if (l.length) h += `<h2>${aman(k)}</h2><div class="g">${l.map(kartu).join('')}</div>`; }
+  for (const k of kats.slice(1)) { const l = semua.filter(x => x.kategori === k && cocok(x)); if (l.length) h += `<h2>${aman(k)}</h2><div class="g">${l.map(kartu).join('')}</div>`; }
   $('daftar').innerHTML = h || '<p style="padding:24px 0">Tidak ada skill yang cocok. Coba kata lain.</p>';
   ukurFokus();
 }
@@ -132,6 +136,9 @@ function menuFlow(id) {
   });
 }
 $('pintuMuse').onclick = keAwal;
+$('pintuGpt').onclick = () => bukaSkill('', true);
+$('keGpt').onclick = () => S.bukaGpt('');
+$('gptKeFlow').onclick = () => { pindah('flow'); segar(); };
 $('pintuFlow').onclick = () => { pindah('flow'); segar(); };
 $('tambahFlow').onclick = () => isianFlow();
 $('masukGoogle').onclick = () => S.masukGoogle();
@@ -154,6 +161,15 @@ function detail(id) {
     pasang: () => pasang(id), salin: () => S.salin(id), lihat: () => { $('isi').textContent = x.teks; $('isi').hidden = !$('isi').hidden; }
   });
 }
+/** Skill untuk ChatGPT: teksnya disalin, lalu ChatGPT dibuka di Chrome. Menempel dan mengirim tetap dilakukan pengguna. */
+function detailGpt(id) {
+  const x = G.find(s => s.id === id); if (!x) return;
+  dialog(`${stiker(x)}<h2>${aman(x.judul)}</h2><p>${aman(x.ringkas)}</p><h3>Siapkan dulu</h3><ul>${(x.siapkan || []).map(s => `<li>${aman(s)}</li>`).join('')}</ul><button class="emas" data-a="buka">📋 Salin dan buka ChatGPT</button><p>Di ChatGPT: mulai chat baru, tekan lama di kolom chat, pilih Tempel, lalu kirim.</p>`
+    + '<button class="lebar" data-a="salin">Salin saja</button><button class="lebar" data-a="lihat">👁️ Lihat isi skill</button><pre id="isi" hidden></pre>', {
+    buka: () => { ingat('terakhir-gpt', [id, ...(ingat('terakhir-gpt') || []).filter(y => y !== id)].slice(0, 3)); tutup(); S.bukaGpt(id); gambarSkill(); },
+    salin: () => S.salinGpt(id), lihat: () => { $('isi').textContent = x.teks; $('isi').hidden = !$('isi').hidden; }
+  });
+}
 function detailAturan() {
   dialog(`<h2>Aktifkan semua aturan Sugi</h2><p>Cara bertanya, storyboard otomatis, sambungan scene, dialog bersih, realisme, gaya kamera, dan pemeriksaan hasil.</p><ol><li>Ketuk Pasang, lalu tekan kirim di Muse.</li><li>Tunggu sampai Sugi menyebut versi ${aman(K.aturan.versi)}.</li></ol>${tombolPasang()}`
     + '<h3>Kalau teksnya terpotong</h3><p>Pasang dan kirim dua pesan ini berurutan. Tunggu balasan pesan 1 dulu.</p><button class="lebar" data-a="p1">Pasang pesan 1 dari 2</button><button class="lebar" data-a="p2">Pasang pesan 2 dari 2</button><button class="lebar" data-a="lihat">👁️ Lihat isi aturan</button><pre id="isi" hidden></pre>', {
@@ -169,7 +185,7 @@ $('tambah').onclick = () => S.tambah();
 $('keSkill').onclick = () => bukaSkill('');
 document.querySelectorAll('[data-kabar]').forEach(b => { b.onclick = () => { asalKabar = layar; pindah('kabar'); if (KB.length) ingat('kabar-dibaca', KB[0].id); segar(); }; });
 $('aturan').onclick = detailAturan;
-$('daftar').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) detail(b.dataset.s); });
+$('daftar').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) (gpt ? detailGpt : detail)(b.dataset.s); });
 $('chips').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; kat = b.dataset.k; const x = $('chips').scrollLeft; gambarSkill(); $('chips').scrollLeft = x; scrollTo(0, 0); });
 $('cari').oninput = gambarSkill;
 $('isiKabar').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) S.tautan(KB[+b.dataset.t].tautan); });

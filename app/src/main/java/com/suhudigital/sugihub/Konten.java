@@ -60,6 +60,10 @@ final class Konten {
             JSONObject o = new JSONObject(t);
             if (nama.equals("kabar.json")) return o.getJSONArray("kabar") != null;
             JSONArray s = o.getJSONArray("skill");
+            if (nama.equals("gpt.json")) {
+                for (int i = 0; i < s.length(); i++) if (s.getJSONObject(i).getString("id").isEmpty() || s.getJSONObject(i).getString("teks").isEmpty()) return false;
+                return s.length() > 0;
+            }
             if (s.length() == 0 || o.getJSONObject("aturan").getString("teks").isEmpty()) return false;
             for (int i = 0; i < s.length(); i++) {
                 JSONObject x = s.getJSONObject(i);
@@ -87,6 +91,15 @@ final class Konten {
             }
             JSONArray s = k.getJSONArray("skill");
             for (int i = 0; i < s.length(); i++) if (s.getJSONObject(i).getString("id").equals(id)) return s.getJSONObject(i);
+        } catch (Exception e) { /* tidak ditemukan */ }
+        return null;
+    }
+
+    /** Teks skill versi ChatGPT, atau null bila tidak ada. */
+    static String teksGpt(Context c, String id) {
+        try {
+            JSONArray s = new JSONObject(baca(c, "gpt.json")).getJSONArray("skill");
+            for (int i = 0; i < s.length(); i++) if (s.getJSONObject(i).getString("id").equals(id)) return s.getJSONObject(i).getString("teks");
         } catch (Exception e) { /* tidak ditemukan */ }
         return null;
     }
