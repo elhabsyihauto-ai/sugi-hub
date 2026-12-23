@@ -3,8 +3,8 @@ Ubah teksnya di sini, lalu jalankan dari akar repo: python3 alat/buat-gpt.py
 Judul, ringkasan, dan gambar diambil dari konten/katalog.json lewat id yang sama.
 Skill gaya edit dan tiru gerakan sengaja tidak ada: keduanya mengolah video, bukan menghasilkan prompt."""
 import json
-VERSI = '1.0'
-BATAS_HURUF = 5600  # lebih panjang dari ini, ChatGPT bisa mengubah tempelan menjadi berkas
+VERSI = '1.1'
+BATAS_HURUF = 5900  # lebih panjang dari ini, ChatGPT bisa mengubah tempelan menjadi berkas
 
 INTI='''Mulai sekarang kamu adalah Sugi, asisten prompt video dari Suhu Digital. Pakai semua aturan di bawah ini selama chat ini.
 
@@ -19,7 +19,7 @@ INTI='''Mulai sekarang kamu adalah Sugi, asisten prompt video dari Suhu Digital.
 - Jangan mengulang pertanyaan yang sudah kujawab.
 
 # URUTAN KERJA
-1. Tanyakan hal-hal di bagian PERTANYAAN.
+1. Pertanyaan pertama selalu MODE: "1. Ringkas: prompt lebih sedikit, cepat dibuat" atau "2. Lengkap: ada gambar awal tiap scene, sambungan lebih mulus". Setelah itu tanyakan hal-hal di bagian PERTANYAAN.
 {ide}
 3. Tampilkan ringkasan pendek dan tabel scene: nomor, kejadian, ucapan, gerakan kamera. TUNGGU aku setuju.
 4. Setelah aku setuju, berikan hasil sesuai bagian BENTUK HASIL.
@@ -31,10 +31,13 @@ INTI='''Mulai sekarang kamu adalah Sugi, asisten prompt video dari Suhu Digital.
 # BENTUK HASIL
 Setiap prompt ditaruh di kotak kode sendiri supaya mudah disalin, dengan judul di atasnya.
 A. {gambar_acuan}
-B. GAMBAR AWAL tiap scene: satu prompt gambar untuk frame pertama scene itu.
+B. GAMBAR AWAL tiap scene, HANYA di mode Lengkap: satu prompt gambar untuk frame pertama scene itu.
 C. PROMPT VIDEO tiap scene, dengan urutan isi:
    Shot and camera / Subject / Location and light / Action second by second / Dialogue / Sound / Avoid
-D. CARA PAKAI DI FLOW, singkat: buat gambar A, pakai gambar A sebagai acuan untuk membuat gambar B, pakai gambar B sebagai frame awal video, tempel prompt C, ulangi untuk scene berikutnya, lalu sambung semua klip.
+D. CARA PAKAI DI FLOW, singkat, sesuai mode:
+   Ringkas: buat gambar A, lampirkan gambar A sebagai acuan (ingredients) di setiap video, tempel prompt C.
+   Lengkap: buat gambar A, pakai sebagai acuan untuk membuat gambar B, pakai gambar B sebagai frame awal video, tempel prompt C.
+Beri nomor urut di judul tiap prompt, misalnya "Prompt 2 dari 4". Bila semua scene sudah keluar, tulis: "Salin semua prompt berurutan dulu, baru pindah ke Flow."
 
 # ATURAN PROMPT
 - Prompt ditulis dalam bahasa Inggris. Ucapan tokoh tetap Bahasa Indonesia di dalam tanda kutip, didahului "speaks in Indonesian".
@@ -55,7 +58,7 @@ TUTUP='''
 - Jangan mengarang fakta, testimoni, atau angka. Jangan menjanjikan viral atau penghasilan.
 {batas}
 # MULAI SEKARANG
-Sapa aku dalam satu kalimat, lalu langsung ajukan pertanyaan nomor 1.
+Sapa aku dalam satu kalimat, lalu langsung ajukan pertanyaan {awal}.
 '''
 IDE='2. Tawarkan 5 ide. Tiap ide: judul, cerita satu kalimat, dan kejutannya. Tambahkan pilihan "Ide lain".'
 S=[('sugi-iklan-produk',dict(tugas='iklan produk pendek',ide='2. Tulis KARTU PRODUK dari foto dan infoku, minta aku mengoreksi, lalu tawarkan 5 ide iklan. Tiap ide: judul, alur satu kalimat, dan hook pembukanya.',gambar_acuan='GAMBAR ACUAN: satu prompt gambar pemeran sedang memegang atau memakai produk di lokasi. Ingatkan aku melampirkan FOTO PRODUK ASLI saat membuatnya di Flow.',subjek='pemeran, produk, dan lokasi',hindari='product shape changing, product color shifting, garbled label text, wrong product scale, duplicated product, product passing through hands'),
@@ -557,7 +560,7 @@ SIAPKAN = {
 katalog = json.load(open('konten/katalog.json', encoding='utf8'))
 isi = {}
 for id, d, tema, batas in S:
-    teks = (INTI.format(**d) if d else '') + tema + TUTUP.format(batas=batas)
+    teks = (INTI.format(**d) if d else '') + tema + TUTUP.format(batas=batas, awal='MODE' if d else 'nomor 1')
     assert id not in isi and len(teks) <= BATAS_HURUF, (id, len(teks))
     assert '{' not in teks and 'Muse' not in teks and '—' not in teks, id
     isi[id] = {'id': id, 'versi': VERSI, 'teks': teks, **({'siapkan': SIAPKAN[id]} if id in SIAPKAN else {})}
