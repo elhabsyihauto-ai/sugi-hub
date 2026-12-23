@@ -18,7 +18,7 @@ buka(); cek('aplikasi siap', await siap());
 await js(DAFTAR, '$("pintuFlow").click();1'); await tidur(1); cek('pintu Flow terbuka', await js(DAFTAR, 'layar') === 'flow'); potret('flowkosong');
 const tambah = (n, e) => js(DAFTAR, `isianFlow();$("fNama").value=${JSON.stringify(n)};$("fEmail").value=${JSON.stringify(e)};document.querySelector("[data-a=simpan]").click();F.length+" "+$("dlg").open`);
 cek('email salah ditolak', await tambah('x', 'bukan email') === '0 true');
-cek('akun 1 tersimpan', await tambah('Flow Jualan', 'Satu.Uji+a@Example.com ') === '1 false');
+cek('akun 1 tersimpan', await tambah('Akun Kantor', 'Satu.Uji+a@Example.com ') === '1 false');
 cek('email kembar ditolak', await tambah('x', 'satu.uji+a@example.com') === '1 true'); await js(DAFTAR, 'tutup();1');
 cek('akun 2 tersimpan', await tambah('', 'dua@example.com') === '2 false');
 await tidur(1); potret('flow');
@@ -42,7 +42,7 @@ async function alamat() {
   return ['intent: ' + (sh('dumpsys activity activities').match(/dat=\S+/g) || []).join(' ')];
 }
 sh(`am force-stop ${PKG}`); buka(); await siap();
-cek('daftar Flow tetap ada setelah aplikasi ditutup', await js(DAFTAR, 'F.map(a=>a.nama).join()') === 'Flow Jualan,Flow 2');
+cek('daftar Flow tetap ada setelah aplikasi ditutup', await js(DAFTAR, 'F.map(a=>a.nama).join()') === 'Akun Kantor,Flow 2');
 cek('dibuka mulai dari dua pintu', await js(DAFTAR, 'layar+" "+$("nFlow").textContent') === 'pintu 2 akun');
 await js(DAFTAR, 'menuFlow(F[1].id);document.querySelector("[data-a=hapus]").click();document.querySelector("[data-a=ya]").click();1');
 cek('hapus satu akun Flow', await js(DAFTAR, 'F.length') === 1);
