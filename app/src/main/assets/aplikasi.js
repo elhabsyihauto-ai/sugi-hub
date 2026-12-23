@@ -1,11 +1,12 @@
 'use strict';
 const S = window.SugiHub, $ = i => document.getElementById(i);
 const aman = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-let D = {akun: [], didukung: true}, K = {skill: [], aturan: {versi: ''}}, KB = [], layar = 'awal', target = '', kat = 'Semua';
+let D = {akun: [], didukung: true}, K = {skill: [], aturan: {versi: ''}}, KB = [], F = [], layar = 'pintu', asalKabar = 'pintu', target = '', kat = 'Semua';
 const ingat = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
 
 function muat() {
   try { D = JSON.parse(S.data()); if (typeof D.akun === 'string') D.akun = JSON.parse(D.akun); } catch { D = {akun: [], didukung: true}; }
+  try { F = JSON.parse(S.flow()); } catch { F = []; }
 }
 function muatUlangKonten() {
   try { K = JSON.parse(S.katalog()); } catch { K = {skill: [], aturan: {versi: ''}}; }
@@ -25,23 +26,36 @@ function statusAturan(a) {
   const v = a.pasang && a.pasang.aturan;
   return !v ? 'Aturan Sugi belum dipasang' : v === K.aturan.versi ? 'Aturan Sugi v' + v : 'Ada aturan Sugi baru';
 }
-function segar() { muat(); gambarAwal(); if (layar === 'skill') gambarSkill(); if (layar === 'kabar') gambarKabar(); }
+function segar() { muat(); gambarPintu(); gambarAwal(); gambarFlow(); if (layar === 'skill') gambarSkill(); if (layar === 'kabar') gambarKabar(); }
+
+function gambarPintu() {
+  const n = l => l.length + ' akun', k = KB.length && ingat('kabar-dibaca') !== KB[0].id ? '📣 Kabar baru' : '📣 Kabar';
+  $('nMuse').textContent = n(D.akun); $('nFlow').textContent = n(F);
+  document.querySelectorAll('[data-kabar]').forEach(b => { b.textContent = k; });
+}
+/** Email disamarkan di layar supaya aman saat pengguna membagikan tangkapan layar. */
+const samar = e => { const [a, b] = e.split('@'); return a.slice(0, 3) + '•••@' + b; };
+function gambarFlow() {
+  $('akunFlow').innerHTML = F.map((a, i) => `<div class="kartu"><button class="buka" data-buka="${aman(a.id)}"><span class="no">${i + 1}</span><span><b>${aman(a.nama)}</b><span class="lb">${aman(samar(a.email))}</span><span class="lb">${lalu(a.dibuka)}</span>${a.kuota ? '<span class="lb t">⏳ Kuota habis</span>' : ''}${a.catatan ? `<span class="ct">${aman(a.catatan)}</span>` : ''}</span></button><button class="titik" data-menu="${aman(a.id)}" aria-label="Menu ${aman(a.nama)}">⋮</button></div>`).join('')
+    || '<div class="kosong"><b>Belum ada akun Flow</b>1. Login semua akun Google di Chrome, cukup sekali.<br>2. Ketuk Tambah akun Flow, lalu isi emailnya.<br>Setelah itu tinggal ketuk kartunya.</div>';
+}
 
 function gambarAwal() {
   $('tambah').hidden = !D.didukung;
-  $('keKabar').textContent = KB.length && ingat('kabar-dibaca') !== KB[0].id ? '📣 Kabar baru' : '📣 Kabar';
   $('akun').innerHTML = !D.didukung
     ? '<div class="kosong"><b>Perlu diperbarui dulu</b>HP ini belum bisa memisahkan login tiap akun. Perbarui <b>Android System WebView</b> dan <b>Chrome</b> di Play Store, lalu buka lagi Sugi Paralel.</div>'
     : D.akun.map((a, i) => `<div class="kartu"><button class="buka" data-buka="${aman(a.id)}"><span class="no">${i + 1}</span><span><b>${aman(a.nama)}</b><span class="lb">${lalu(a.dibuka)}</span><span class="lb">${aman(statusAturan(a))}</span>${a.kuota ? '<span class="lb t">⏳ Kuota habis</span>' : ''}${a.catatan ? `<span class="ct">${aman(a.catatan)}</span>` : ''}</span></button><button class="titik" data-menu="${aman(a.id)}" aria-label="Menu ${aman(a.nama)}">⋮</button></div>`).join('')
       || '<div class="kosong"><b>Belum ada akun</b>Ketuk Tambah akun, lalu login sekali. Setelah itu tinggal ketuk kartunya.</div>';
 }
 
-function pindah(l) { layar = l; for (const x of ['awal', 'skill', 'kabar']) $(x).hidden = x !== l; if ($('dlg').open) $('dlg').close(); scrollTo(0, 0); }
+function pindah(l) { layar = l; for (const x of ['pintu', 'awal', 'flow', 'skill', 'kabar']) $(x).hidden = x !== l; if ($('dlg').open) $('dlg').close(); scrollTo(0, 0); }
 function keAwal() { target = ''; pindah('awal'); segar(); }
 function bukaSkill(id) { target = id || ''; kat = 'Semua'; $('cari').value = ''; pindah('skill'); segar(); }
 function kembali() {
   if ($('dlg').open) { $('dlg').close(); return true; }
-  if (layar === 'awal') return false;
+  if (layar === 'pintu') return false;
+  if (layar === 'awal' || layar === 'flow') { pindah('pintu'); segar(); return true; }
+  if (layar === 'kabar') { pindah(asalKabar); segar(); return true; }
   if (layar === 'skill' && target) { S.tutup(); return true; }
   keAwal(); return true;
 }
@@ -88,6 +102,39 @@ function isian(judul, nilai, maks, panjang, simpan) {
   dialog(`<h2>${judul}</h2>${panjang ? `<textarea id="isian" rows="3" maxlength="${maks}"></textarea>` : `<input id="isian" maxlength="${maks}">`}<button class="emas" data-a="simpan">Simpan</button>`, {simpan: () => { simpan($('isian').value); tutup(); }});
   $('isian').value = nilai || ''; $('isian').focus();
 }
+
+// ---------- Google Flow: dibuka di Chrome dengan akun sesuai email. Aplikasi tidak pernah menyentuh loginnya. ----------
+const simpanFlow = l => { S.simpanFlow(JSON.stringify(l)); segar(); };
+const ubahFlow = (id, x) => simpanFlow(F.map(a => a.id === id ? {...a, ...x} : a));
+function bukaFlow(id) { const a = F.find(x => x.id === id); if (!a) return; ubahFlow(id, {dibuka: Date.now()}); S.bukaFlow(a.id, a.email); }
+function isianFlow(id) {
+  const a = F.find(x => x.id === id);
+  dialog(`<h2>${a ? 'Ubah akun Flow' : 'Tambah akun Flow'}</h2><label>Nama<input id="fNama" maxlength="30" placeholder="Misalnya Flow Jualan"></label><label>Email akun Google<input id="fEmail" type="email" inputmode="email" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="254" placeholder="nama@gmail.com"></label><p class="salah" id="fSalah" role="alert"></p><p>Cukup email, jangan isi sandi. Email disimpan di HP ini dan hanya dipakai untuk membuka Flow. Akunnya harus sudah login di Chrome.</p><button class="emas" data-a="simpan">Simpan</button>`, {simpan: () => {
+    const email = $('fEmail').value.trim().toLowerCase(), nama = $('fNama').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $('fSalah').textContent = 'Emailnya belum benar. Contoh: nama@gmail.com'; return; }
+    if (F.some(x => x.email === email && x.id !== id)) { $('fSalah').textContent = 'Email ini sudah ada di daftar.'; return; }
+    tutup();
+    if (a) ubahFlow(id, {email, nama: nama || a.nama});
+    else simpanFlow([...F, {id: 'flow-' + Date.now().toString(36), nama: nama || 'Flow ' + (F.length + 1), email, catatan: '', kuota: false, dibuka: 0}]);
+  }});
+  $('fNama').value = a ? a.nama : ''; $('fEmail').value = a ? a.email : ''; $(a ? 'fNama' : 'fEmail').focus();
+}
+function menuFlow(id) {
+  const a = F.find(x => x.id === id); if (!a) return;
+  dialog(`<h2>${aman(a.nama)}</h2>` + baris('ubah', '✏️ Ganti nama atau email') + baris('catatan', '📝 Tulis catatan', 'Tampil di bawah nama. Jangan tulis sandi.')
+    + baris('kuota', a.kuota ? '✅ Hapus tanda kuota habis' : '⏳ Kuota habis', a.kuota ? '' : 'Hanya tanda pengingat di kartu ini') + baris('hapus', '🗑️ Hapus dari daftar', 'Akun Google dan login di Chrome tidak berubah', 'x'), {
+    ubah: () => isianFlow(id),
+    catatan: () => isian('Tulis catatan', a.catatan, 120, true, t => ubahFlow(id, {catatan: t.trim()})),
+    kuota: () => { ubahFlow(id, {kuota: !a.kuota}); tutup(); },
+    hapus: () => dialog(`<h2>Hapus ${aman(a.nama)}?</h2><p>Hanya hilang dari daftar ini. Akun Google dan login di Chrome tidak berubah.</p>` + baris('ya', 'Ya, hapus dari daftar', '', 'x'), {ya: () => { simpanFlow(F.filter(x => x.id !== id)); tutup(); }})
+  });
+}
+$('pintuMuse').onclick = keAwal;
+$('pintuFlow').onclick = () => { pindah('flow'); segar(); };
+$('tambahFlow').onclick = () => isianFlow();
+$('masukGoogle').onclick = () => S.masukGoogle();
+$('akunFlow').addEventListener('click', e => { const m = e.target.closest('[data-menu]'), b = e.target.closest('[data-buka]'); if (m) menuFlow(m.dataset.menu); else if (b) bukaFlow(b.dataset.buka); });
+
 function pasang(id) {
   const kirim = akun => {
     if (!id.startsWith('aturan')) ingat('terakhir', [id, ...(ingat('terakhir') || []).filter(x => x !== id)].slice(0, 3));
@@ -118,14 +165,14 @@ $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) tutup(); })
 $('akun').addEventListener('click', e => { const m = e.target.closest('[data-menu]'), b = e.target.closest('[data-buka]'); if (m) menuAkun(m.dataset.menu); else if (b) S.buka(b.dataset.buka); });
 $('tambah').onclick = () => S.tambah();
 $('keSkill').onclick = () => bukaSkill('');
-$('keKabar').onclick = () => { pindah('kabar'); if (KB.length) ingat('kabar-dibaca', KB[0].id); segar(); };
+document.querySelectorAll('[data-kabar]').forEach(b => { b.onclick = () => { asalKabar = layar; pindah('kabar'); if (KB.length) ingat('kabar-dibaca', KB[0].id); segar(); }; });
 $('aturan').onclick = detailAturan;
 $('daftar').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) detail(b.dataset.s); });
 $('chips').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; kat = b.dataset.k; const x = $('chips').scrollLeft; gambarSkill(); $('chips').scrollLeft = x; scrollTo(0, 0); });
 $('cari').oninput = gambarSkill;
 $('isiKabar').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) S.tautan(KB[+b.dataset.t].tautan); });
 document.querySelectorAll('[data-mundur]').forEach(b => { b.onclick = kembali; });
-setInterval(() => { if (layar === 'awal' && !document.hidden && !$('dlg').open) gambarAwal(); }, 60000);
+setInterval(() => { if (!document.hidden && !$('dlg').open) { gambarAwal(); gambarFlow(); } }, 60000);
 
 // Efek fokus tengah: kartu skill di tengah layar maju dan menyala, yang jauh mengecil ke kanan.
 let letak = [], jadwal = 0;

@@ -52,6 +52,7 @@ import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     static final String MUSE = "https://muse.ai/";
+    private static final String FLOW = "https://labs.google/fx/tools/flow", CHROME = "com.android.chrome";
     private static final String HALAMAN = "https://appassets.androidplatform.net/assets/index.html";
     private static final int DASAR = 0xFF0E0B07, TULISAN = 0xFFFBF8F4, EMAS = 0xFFE9AE3C, KARTU = 0xFF221A0F, GARIS = 0xFF7A5C26, GELAP = 0xFF231602;
     /** Situs yang dibuka di dalam aplikasi. Selain ini dibuka di browser. */
@@ -217,6 +218,10 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void tutup() { runOnUiThread(() -> { if (aktif != null) perlihatkanAkun(true); }); }
         @JavascriptInterface public void tautan(String u) { runOnUiThread(() -> { if (u.startsWith("https://")) bukaLuar(Uri.parse(u)); }); }
+        @JavascriptInterface public String flow() { return getSharedPreferences("flow", MODE_PRIVATE).getString("daftar", "[]"); }
+        @JavascriptInterface public void simpanFlow(String daftar) { getSharedPreferences("flow", MODE_PRIVATE).edit().putString("daftar", daftar).apply(); }
+        @JavascriptInterface public void bukaFlow(String id, String email) { runOnUiThread(() -> bukaChrome(Uri.parse(FLOW).buildUpon().appendQueryParameter("authuser", email).build(), id)); }
+        @JavascriptInterface public void masukGoogle() { runOnUiThread(() -> bukaChrome(Uri.parse("https://accounts.google.com/AddSession"), "masuk")); }
         private String potong(String t, int n) { t = t.trim(); return t.length() > n ? t.substring(0, n) : t; }
         private void segar() { runOnUiThread(() -> { js("segar()"); gambarTab(); }); }
     }
@@ -561,6 +566,12 @@ public class MainActivity extends Activity {
         String s = u.getScheme();
         if (!"https".equals(s) && !"http".equals(s) && !"mailto".equals(s) && !"tel".equals(s)) return;
         try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (ActivityNotFoundException e) { pesan("Tidak ada aplikasi untuk membuka tautan ini."); }
+    }
+
+    /** Google melarang login di dalam WebView, jadi Flow dibuka di Chrome. Tiap akun Flow memakai tab Chrome sendiri. */
+    private void bukaChrome(Uri u, String tab) {
+        Intent i = new Intent(Intent.ACTION_VIEW, u).setPackage(CHROME).putExtra(android.provider.Browser.EXTRA_APPLICATION_ID, getPackageName() + "." + tab);
+        try { startActivity(i); } catch (ActivityNotFoundException e) { pesan("Chrome belum ada atau dinonaktifkan. Pasang Chrome, lalu login akun Google di sana."); }
     }
 
     private boolean pilihBerkas(ValueCallback<Uri[]> k, WebChromeClient.FileChooserParams p) {

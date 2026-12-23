@@ -17,7 +17,8 @@ cek('aplikasi siap', !!siap);
 await js(DAFTAR, 'window.hasil=[];for(let i=1;i<12;i++){const m=new Image();m.onload=()=>hasil.push(m.naturalWidth);m.onerror=()=>hasil.push(0);m.src=`latar/${i}.webp`}1'); await tidur(2);
 const g = await js(DAFTAR, 'JSON.stringify(hasil)'); cek('11 gambar dinding termuat', JSON.parse(g).filter(x => x === 420).length === 11, g);
 cek('petak dinding terpasang', await js(DAFTAR, 'document.querySelectorAll("#dinding span").length') === 66);
-potret('kosong');
+cek('halaman awal dua pintu', await js(DAFTAR, 'layar+document.querySelectorAll(".dua button").length') === 'pintu2'); potret('pintu');
+await js(DAFTAR, '$("pintuMuse").click();1'); cek('pintu Muse', await js(DAFTAR, 'layar') === 'awal'); await tidur(1); potret('kosong');
 for (let i = 0; i < 2; i++) { await js(DAFTAR, 'S.tambah()'); await diAkun(); await tidur(3); }
 cek('Muse tetap memakai tema terang seperti sebelumnya', await js(MUSE, 'matchMedia("(prefers-color-scheme: dark)").matches', true) === false);
 potret('muse');

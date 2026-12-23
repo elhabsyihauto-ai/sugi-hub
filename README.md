@@ -3,6 +3,7 @@
 Aplikasi Android untuk membuka beberapa akun Muse milik sendiri, lengkap dengan 35 skill dan aturan Sugi.
 
 - Login setiap akun tersimpan terpisah, hanya di HP pengguna. Aplikasi tidak membaca atau mengirim sandi.
+- Pintu Google Flow membuka Flow di Chrome dengan akun yang dipilih. Login akun Google dilakukan pengguna di Chrome.
 - Skill mengisi kolom chat Muse. Pengguna sendiri yang menekan kirim.
 - Tidak ada fitur VPN dan tidak ada pindah akun otomatis.
 
