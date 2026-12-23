@@ -23,23 +23,40 @@ cek('email kembar ditolak', await tambah('x', 'satu.uji+a@example.com') === '1 t
 cek('akun 2 tersimpan', await tambah('', 'dua@example.com') === '2 false');
 await tidur(1); potret('flow');
 cek('email disamarkan', !(await js(DAFTAR, '$("akunFlow").textContent')).includes('satu.uji'));
+let ke = -1, tab = 0;
 for (const [n, e] of [[0, 'satu.uji%2Ba%40example.com'], [1, 'dua%40example.com'], [0, 'satu.uji%2Ba%40example.com']]) {
-  sh('logcat -c'); await js(DAFTAR, `document.querySelectorAll("#akunFlow .buka")[${n}].click();1`); await tidur(5);
+  ke++; await js(DAFTAR, `document.querySelectorAll("#akunFlow .buka")[${n}].click();1`); await tidur(5);
   const a = sh('dumpsys activity activities'), depan = (a.match(/topResumedActivity=.*/) || [''])[0];
   if (adaChrome) {
     cek(`akun ${n + 1}: Chrome tampil`, depan.includes('com.android.chrome'), depan.slice(0, 120));
-    const h = await alamat(); cek(`akun ${n + 1}: alamat memuat email yang benar`, h.some(u => u.includes(e) || u.includes(decodeURIComponent(e)) || u.includes(encodeURIComponent(e))), h.join(' | ').slice(0, 400));
+    const h = await alamat();
+    // Tanpa login, Flow mengalihkan ke halaman perkenalan, jadi alamat asal dibaca juga dari niat dan riwayat tab.
+    if (ke < 2) cek(`akun ${n + 1}: alamat memuat email yang benar`, h.semua.some(u => u.includes(e) || u.includes(decodeURIComponent(e))), h.semua.join(' | ').slice(0, 400));
+    else cek('buka ulang akun 1 memakai tab yang sama', h.tab === tab && tab === 2, `${tab} -> ${h.tab}`);
+    tab = h.tab;
     if (n) potret('chrome');
   } else cek('tanpa Chrome: tetap di aplikasi', depan.includes(PKG));
   buka(); await tidur(2); cek('kembali ke daftar Flow', sh('dumpsys activity activities').match(/topResumedActivity=.*/)[0].includes(PKG) && await js(DAFTAR, 'layar') === 'flow');
 }
-/** Alamat semua tab Chrome lewat alat pengembangnya. */
+/** Alamat semua tab Chrome beserta riwayatnya, lewat alat pengembangnya. */
 async function alamat() {
+  const niat = sh('dumpsys activity activities').match(/dat=https\S+/g) || [];
   for (let i = 0; i < 8; i++) {
-    try { adb('forward', 'tcp:9444', 'localabstract:chrome_devtools_remote'); const l = (await (await fetch('http://127.0.0.1:9444/json')).json()).filter(x => x.type === 'page').map(x => x.url); if (l.some(u => /google/.test(u))) return l; } catch { /* belum siap */ }
+    try {
+      adb('forward', 'tcp:9444', 'localabstract:chrome_devtools_remote');
+      const l = (await (await fetch('http://127.0.0.1:9444/json')).json()).filter(x => x.type === 'page');
+      if (l.some(x => /google/.test(x.url))) {
+        const r = await Promise.all(l.map(x => new Promise(ya => {
+          const w = new WebSocket(x.webSocketDebuggerUrl); setTimeout(() => ya([]), 4000); w.onerror = () => ya([]);
+          w.onopen = () => w.send(JSON.stringify({id: 1, method: 'Page.getNavigationHistory'}));
+          w.onmessage = m => { const d = JSON.parse(m.data); if (d.id === 1) { w.close(); ya((d.result?.entries || []).flatMap(k => [k.url, k.userTypedURL])); } };
+        })));
+        return {tab: l.length, semua: [...new Set([...niat, ...l.map(x => x.url), ...r.flat()])]};
+      }
+    } catch { /* belum siap */ }
     await tidur(2);
   }
-  return ['intent: ' + (sh('dumpsys activity activities').match(/dat=\S+/g) || []).join(' ')];
+  return {tab: 0, semua: niat};
 }
 sh(`am force-stop ${PKG}`); buka(); await siap();
 cek('daftar Flow tetap ada setelah aplikasi ditutup', await js(DAFTAR, 'F.map(a=>a.nama).join()') === 'Akun Kantor,Flow 2');
