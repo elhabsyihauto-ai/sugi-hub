@@ -10,7 +10,7 @@ const potret = n => {
 };
 const gulir = async () => { // rata-rata jarak antarbingkai (ms) saat menggulir
   await js(DAFTAR, 'window.f=[];window.lari=1;scrollTo(0,0);(function g(t){f.push(t);scrollBy(0,18);lari&&requestAnimationFrame(g)})(performance.now());1'); await tidur(4);
-  return js(DAFTAR, 'lari=0;Math.round((f.at(-1)-f[1])/(f.length-2)*10)/10');
+  return js(DAFTAR, 'lari=0;f.length>20&&scrollY>300?Math.round((f.at(-1)-f[1])/(f.length-2)*10)/10:0');
 };
 
 sh('settings put global hidden_api_policy 1; logcat -c');
@@ -26,15 +26,17 @@ potret('kosong');
 for (let i = 0; i < 2; i++) { await js(DAFTAR, 'S.tambah()'); await diAkun(); await tidur(3); }
 cek('Muse tetap memakai tema terang seperti sebelumnya', await js(MUSE, 'matchMedia("(prefers-color-scheme: dark)").matches', true) === false);
 potret('muse');
-await js(DAFTAR, 'S.kuota(D.akun[0].id,true);1');
-for (let i = 0; i < 5 && !/Tambah akun/.test(layar()); i++) { sh('input keyevent BACK'); await tidur(2); }
-cek('kembali ke daftar akun', /Tambah akun/.test(layar())); potret('daftar');
-await js(DAFTAR, 'document.querySelector(".titik").click();1'); await tidur(1); potret('menu');
-await js(DAFTAR, 'document.querySelector("[data-a=tutup]").click();bukaSkill(D.akun[0].id);1'); await tidur(1); potret('skill');
+const tekan = n => { const m = layar().match(new RegExp(`text="[^"]*${n}"[^>]*?bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`)); if (m) sh(`input tap ${(+m[1] + +m[3]) / 2 | 0} ${(+m[2] + +m[4]) / 2 | 0}`); return !!m; };
+const tampak = async p => await js(DAFTAR, `document.visibilityState+" "+layar`) === 'visible ' + p;
+cek('ketuk Daftar akun', tekan('Daftar akun')); await tidur(2);
+await js(DAFTAR, 'S.kuota(D.akun[0].id,true);1'); await tidur(1);
+cek('daftar akun tampil', await tampak('awal') && await js(DAFTAR, 'document.querySelectorAll(".kartu").length') === 2 && !/Muat ulang/.test(layar())); potret('daftar');
+await js(DAFTAR, 'document.querySelector(".titik").click();1'); await tidur(1); cek('menu akun tampil', await js(DAFTAR, '$("dlg").open')); potret('menu');
+await js(DAFTAR, 'document.querySelector("[data-a=tutup]").click();bukaSkill(D.akun[0].id);1'); await tidur(1); cek('skill tampil', await tampak('skill') && await js(DAFTAR, 'document.querySelectorAll(".k .st").length') === 35); potret('skill');
 const a = await gulir(); await js(DAFTAR, '$("dinding").hidden=true;1'); const b = await gulir(); await js(DAFTAR, '$("dinding").hidden=false;1');
 cek('gulir tidak jauh lebih berat karena dinding', a > 0 && b > 0 && a < b * 1.5 + 5, `dengan dinding ${a} ms, tanpa ${b} ms`);
-await js(DAFTAR, 'scrollTo(0,0);document.querySelector("[data-s=sugi-model-baju]").click();1'); await tidur(1); potret('detail');
+await js(DAFTAR, 'scrollTo(0,0);document.querySelector("[data-s=sugi-model-baju]").click();1'); await tidur(1); cek('detail skill tampil', await js(DAFTAR, '$("dlg").open')); potret('detail');
 await js(DAFTAR, 'document.querySelector("[data-a=tutup]").click();pindah("awal");1'); await tidur(1);
-await js(DAFTAR, '$("keKabar").click();1'); await tidur(1); potret('kabar');
+await js(DAFTAR, '$("keKabar").click();1'); await tidur(1); cek('kabar tampil', await tampak('kabar')); potret('kabar');
 cek('tidak ada crash', !sh('logcat -d -b crash || true').includes(`Process: ${PKG}`));
 process.exit(gagal ? 1 : 0);

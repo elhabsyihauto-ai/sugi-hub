@@ -230,6 +230,7 @@ public class MainActivity extends Activity {
         HorizontalScrollView g = new HorizontalScrollView(this);
         g.setHorizontalScrollBarEnabled(false);
         tab = new LinearLayout(this);
+        tab.setBaselineAligned(false); // tanpa ini tab bernama turun mengikuti "+" dan terpotong
         tab.setPadding(dp(8), dp(6), dp(8), dp(6));
         g.addView(tab);
         l.addView(g, new LinearLayout.LayoutParams(-1, -2));
