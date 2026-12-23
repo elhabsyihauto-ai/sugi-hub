@@ -14,8 +14,8 @@ adb('install', process.argv[2]);
 buka();
 let siap; for (let i = 0; i < 30 && !siap; i++) { siap = await js(DAFTAR, 'typeof S==="object"&&document.readyState==="complete"?S.data():""'); await tidur(1); }
 cek('aplikasi siap', !!siap);
-await js(DAFTAR, 'window.hasil=[];for(let i=1;i<12;i++){const m=new Image();m.onload=()=>hasil.push(m.naturalWidth);m.onerror=()=>hasil.push(0);m.src=`latar/${i}.webp`}1'); await tidur(2);
-const g = await js(DAFTAR, 'JSON.stringify(hasil)'); cek('11 gambar dinding termuat', JSON.parse(g).filter(x => x === 420).length === 11, g);
+await js(DAFTAR, 'window.hasil=[];for(let i=1;i<46;i++){const m=new Image();m.onload=()=>hasil.push(m.naturalWidth);m.onerror=()=>hasil.push(0);m.src=`latar/${i}.webp`}1'); await tidur(2);
+const g = await js(DAFTAR, 'JSON.stringify(hasil)'); cek('45 gambar dinding termuat', JSON.parse(g).filter(x => x >= 330).length === 45, g);
 cek('petak dinding terpasang', await js(DAFTAR, 'document.querySelectorAll("#dinding span").length') === 66);
 cek('halaman awal dua pintu', await js(DAFTAR, 'layar+document.querySelectorAll(".dua button").length') === 'pintu2'); potret('pintu');
 await js(DAFTAR, '$("pintuMuse").click();1'); cek('pintu Muse', await js(DAFTAR, 'layar') === 'awal'); await tidur(1); potret('kosong');

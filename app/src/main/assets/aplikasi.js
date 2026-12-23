@@ -203,7 +203,9 @@ function fokus() {
 addEventListener('scroll', () => { jadwal ||= requestAnimationFrame(fokus); }, {passive: true});
 addEventListener('resize', () => { if (layar === 'skill') ukurFokus(); });
 
-// Dinding gambar di belakang menu.
-$('dinding').firstElementChild.innerHTML = Array.from({length: 66}, (_, i) => `<span style="background-image:url(latar/${i % 11 + 1}.webp)"></span>`).join('');
+// Dinding gambar di belakang menu: 45 gambar diacak (langkah 17), jadi gambar yang sama baru muncul lagi setelah 45 petak.
+// Awalnya acak tiap aplikasi dibuka, karena di HP hanya sekitar separuh gambar yang muat.
+const mulaiLatar = Math.floor(Math.random() * 45);
+$('dinding').firstElementChild.innerHTML = Array.from({length: 66}, (_, i) => `<span style="background-image:url(latar/${(i + mulaiLatar) * 17 % 45 + 1}.webp)"></span>`).join('');
 
 muatUlangKonten();
