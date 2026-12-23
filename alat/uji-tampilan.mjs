@@ -34,7 +34,10 @@ cek('daftar akun tampil', await tampak('awal') && await js(DAFTAR, 'document.que
 await js(DAFTAR, 'document.querySelector(".titik").click();1'); await tidur(1); cek('menu akun tampil', await js(DAFTAR, '$("dlg").open')); potret('menu');
 await js(DAFTAR, 'document.querySelector("[data-a=tutup]").click();bukaSkill(D.akun[0].id);1'); await tidur(1); cek('skill tampil', await tampak('skill') && await js(DAFTAR, 'document.querySelectorAll(".k .st").length') === 35);
 cek('35 gambar skill termuat', await js(DAFTAR, '[...document.querySelectorAll(".k .st img")].filter(x=>x.complete&&x.naturalWidth===264).length') === 35); await tidur(1); potret('skill');
-const a = await gulir(); await js(DAFTAR, '$("dinding").hidden=true;1'); const b = await gulir(); await js(DAFTAR, '$("dinding").hidden=false;1');
+await js(DAFTAR, 'scrollTo(0,700);1'); await tidur(1);
+cek('satu kartu di tengah menyala', await js(DAFTAR, 'document.querySelectorAll(".pusat").length') === 1, await js(DAFTAR, 'document.querySelector(".pusat b").textContent')); potret('fokus');
+const a = await gulir(); await js(DAFTAR, 'letak=[];1'); const c = await gulir(); await js(DAFTAR, 'ukurFokus();1');
+cek('gulir tidak jauh lebih berat karena efek fokus', a > 0 && c > 0 && a < c * 1.5 + 5, `dengan efek ${a} ms, tanpa ${c} ms`); await js(DAFTAR, '$("dinding").hidden=true;1'); const b = await gulir(); await js(DAFTAR, '$("dinding").hidden=false;1');
 cek('gulir tidak jauh lebih berat karena dinding', a > 0 && b > 0 && a < b * 1.5 + 5, `dengan dinding ${a} ms, tanpa ${b} ms`);
 await js(DAFTAR, 'scrollTo(0,0);document.querySelector("[data-s=sugi-model-baju]").click();1'); await tidur(1); cek('detail skill tampil', await js(DAFTAR, '$("dlg").open')); potret('detail');
 await js(DAFTAR, 'document.querySelector("[data-a=tutup]").click();pindah("awal");1'); await tidur(1);

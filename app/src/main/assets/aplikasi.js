@@ -63,6 +63,7 @@ function gambarSkill() {
   if (kat === 'Semua' && !q && t.length) h += `<h2>Terakhir dipakai</h2><div class="g">${t.map(kartu).join('')}</div>`;
   for (const k of kats.slice(1)) { const l = K.skill.filter(x => x.kategori === k && cocok(x)); if (l.length) h += `<h2>${aman(k)}</h2><div class="g">${l.map(kartu).join('')}</div>`; }
   $('daftar').innerHTML = h || '<p style="padding:24px 0">Tidak ada skill yang cocok. Coba kata lain.</p>';
+  ukurFokus();
 }
 function gambarKabar() {
   $('isiKabar').innerHTML = KB.map((x, i) => `<div class="kb"><small>${aman(x.tanggal)}</small><h2>${aman(x.judul)}</h2><p>${aman(x.isi)}</p>${/^https:\/\//.test(x.tautan || '') ? `<button class="emas" data-t="${i}">Buka tautan</button>` : ''}</div>`).join('') || '<p style="padding:24px 0">Belum ada kabar.</p>';
@@ -125,7 +126,35 @@ $('cari').oninput = gambarSkill;
 $('isiKabar').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) S.tautan(KB[+b.dataset.t].tautan); });
 document.querySelectorAll('[data-mundur]').forEach(b => { b.onclick = kembali; });
 setInterval(() => { if (layar === 'awal' && !document.hidden && !$('dlg').open) gambarAwal(); }, 60000);
-muatUlangKonten();
+
+// Efek fokus tengah: kartu skill di tengah layar maju dan menyala, yang jauh mengecil ke kanan.
+let letak = [], jadwal = 0;
+const tenang = matchMedia('(prefers-reduced-motion: reduce)');
+function ukurFokus() {
+  letak = [...document.querySelectorAll('#daftar .k')].map(e => { let y = 0; for (let n = e; n; n = n.offsetParent) y += n.offsetTop; return {e, y: y + e.offsetHeight / 2}; });
+  fokus();
+}
+function fokus() {
+  jadwal = 0;
+  if (layar !== 'skill' || !letak.length || tenang.matches) return;
+  const s = scrollY, atas = document.querySelector('#skill .bar').offsetHeight, sisa = document.documentElement.scrollHeight - innerHeight - s;
+  // Di ujung daftar, garis fokus bergeser supaya kartu pertama dan terakhir juga kebagian.
+  let garis = (atas + innerHeight) / 2;
+  garis += (letak[0].y - garis) * Math.max(0, 1 - s / 300);
+  garis += (letak.at(-1).y - s - garis) * Math.max(0, 1 - sisa / 300);
+  const jarak = letak.map(x => Math.abs(x.y - s - garis)), dekat = Math.min(...jarak), jauh = (innerHeight - atas) / 2;
+  letak.forEach((x, i) => {
+    x.e.classList.toggle('pusat', jarak[i] < dekat + 2);
+    if (jarak[i] > innerHeight) return;
+    const k = Math.min(1, jarak[i] / jauh) ** 1.4;
+    x.e.style.transform = `scale(${(1 - k * .1).toFixed(3)})`;
+    x.e.style.opacity = (1 - k * .3).toFixed(2);
+  });
+}
+addEventListener('scroll', () => { jadwal ||= requestAnimationFrame(fokus); }, {passive: true});
+addEventListener('resize', () => { if (layar === 'skill') ukurFokus(); });
 
 // Dinding gambar di belakang menu.
 $('dinding').firstElementChild.innerHTML = Array.from({length: 66}, (_, i) => `<span style="background-image:url(latar/${i % 11 + 1}.webp)"></span>`).join('');
+
+muatUlangKonten();
