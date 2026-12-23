@@ -622,9 +622,20 @@ public class MainActivity extends Activity {
 
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
 
+    /** Menyimpan login akun yang sedang dipakai tiap 2 detik, supaya tidak hilang bila aplikasi mati mendadak. */
+    private final java.util.concurrent.ExecutorService penyimpan = java.util.concurrent.Executors.newSingleThreadExecutor();
+    private final Runnable simpanBerkala = new Runnable() {
+        @Override public void run() {
+            Profile p = didukung && aktif != null ? ProfileStore.getInstance().getProfile(aktif) : null;
+            if (p != null) { android.webkit.CookieManager c = p.getCookieManager(); penyimpan.execute(c::flush); }
+            utas.postDelayed(this, 2000);
+        }
+    };
+
     @Override protected void onPause() {
         super.onPause();
         diDepan = false;
+        utas.removeCallbacks(simpanBerkala);
         if (aktif != null && !isFinishing()) {
             titipkan();
             if (!isChangingConfigurations() && !menungguIzin) Penahan.mulai(this);
@@ -635,6 +646,8 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         diDepan = true;
+        utas.removeCallbacks(simpanBerkala);
+        utas.postDelayed(simpanBerkala, 2000);
         Penahan.berhenti(this);
         if (perluPulih) { perluPulih = false; pulihkan(titipan); }
         if (tampilan != null && layarAkun.getVisibility() != View.VISIBLE) js("window.segar&&segar()");
@@ -643,6 +656,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         utas.removeCallbacksAndMessages(null);
+        penyimpan.shutdown();
         for (String id : new ArrayList<>(terbuka.keySet())) lepas(id);
         if (tampilan != null) { ((ViewGroup) tampilan.getParent()).removeView(tampilan); tampilan.destroy(); }
         super.onDestroy();

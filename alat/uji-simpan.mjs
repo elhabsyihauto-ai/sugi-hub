@@ -27,10 +27,13 @@ await pilih(0); await muse(isi('baru')); for (let i = 1; i <= 3; i++) { await js
 rumah(); await tidur(1); sh(`am force-stop ${PKG}`); buka(); await siap(); await tidur(2);
 await periksa(0, 'login baru, pindah akun, lalu ditutup', 'baru');
 // Ditutup mendadak saat aplikasi masih di layar (baterai habis, aplikasi macet).
-await pilih(1); await muse(isi('dadakan')); await tidur(3); sh(`am force-stop ${PKG}`); buka(); await siap(); await tidur(2);
-await periksa(1, 'login baru, 3 detik, ditutup mendadak', 'dadakan');
+for (const n of [1, 3, 4]) {
+  await pilih(n); await muse(isi('dadakan')); await tidur(3); sh(`am force-stop ${PKG}`); buka(); await siap(); await tidur(2);
+  await periksa(n, 'login baru, 3 detik, ditutup mendadak', 'dadakan');
+}
 
 rumah(); await tidur(2); adb('reboot'); await tidur(5); adb('wait-for-device'); for (let i = 0; i < 90; i++) { try { if (sh('getprop sys.boot_completed') === '1') break; } catch { /* belum */ } await tidur(2); }
 await tidur(15); buka(); await siap(); await tidur(2);
-for (let i = 2; i < N; i++) await periksa(i, 'setelah HP dinyalakan ulang');
+for (let i = 0; i < N; i++) await periksa(i, 'setelah HP dinyalakan ulang', ['baru', 'dadakan', 'a2', 'dadakan', 'dadakan'][i]);
+cek('tidak ada crash', !sh('logcat -d -b crash || true').includes(`Process: ${PKG}`));
 process.exitCode = gagal ? 1 : 0;

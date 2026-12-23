@@ -16,6 +16,7 @@ Pemilik proyek pemula dan bekerja dari HP. Jawab dalam bahasa Indonesia sederhan
 - `konten/`: isi yang bisa diperbarui tanpa APK baru. Alamat sumbernya di `Konten.SUMBER`.
 - `index.html` (akar repo): halaman web skill di GitHub Pages, membaca `konten/katalog.json` yang sama. Tidak ikut masuk APK.
 - Halaman awal = dua pintu: Muse AI (`awal`) dan Google Flow (`flow`). Google melarang login di WebView, jadi Flow dibuka di Chrome lewat `https://labs.google/fx/tools/flow?authuser=<email>` (`bukaChrome`), satu tab Chrome per akun. Jangan menyamarkan WebView sebagai browser. Email disimpan di HP saja dan disamarkan di layar.
+- Login akun yang terbuka disimpan ke HP tiap 2 detik (`simpanBerkala`). Penjaganya `alat/uji-simpan.mjs`.
 - Mikrofon: hanya audio, hanya `https://muse.ai`, hanya akun yang sedang terbuka (`mintaMikrofon`). Rekaman dihentikan saat pindah akun atau aplikasi ditinggal.
 - Sebelum merilis perubahan di `app/`: unggah dengan `[skip ci]`, jalankan workflow "Uji di Android virtual", baru jalankan "Rakit APK".
 
