@@ -36,7 +36,7 @@ dialog{border:1px solid var(--garis);padding:0;width:min(100%,560px);max-width:1
 .d{padding:22px 16px 24px;display:grid;gap:10px}.d h2{font-size:22px;line-height:1.2}.d h3{font-size:16px}.d ul,.d ol{margin:0;padding-left:22px}.d .r{text-align:left;width:100%}.d .r b,.d .r small{display:block}.d .r small{color:var(--redup);font-size:14px}.d .x{background:#4a1a12;border-color:#a3503f}.d .x b{color:#ffb9a6}
 .d pre{white-space:pre-wrap;font:14px/1.5 system-ui;background:var(--dasar);border:1px solid var(--garis);border-radius:12px;padding:12px;margin:0;max-height:300px;overflow:auto}
 #daftar .k{position:relative;transform-origin:100% 50%;will-change:transform,opacity}
-#daftar .k::after{content:"";position:absolute;inset:-1px;border-radius:inherit;border:1px solid #ffd873;box-shadow:0 0 26px #e0a83a8c,inset 0 0 34px #e0a83a4d;opacity:0;will-change:opacity;transition:opacity .2s}#daftar .k.pusat::after{opacity:1}
+#daftar .k.pusat::after{content:"";position:absolute;inset:-1px;border-radius:inherit;border:1px solid #ffd873;box-shadow:0 0 26px #e0a83a8c,inset 0 0 34px #e0a83a4d;animation:nyala .2s}@keyframes nyala{from{opacity:0}}
 @media(min-width:650px){#daftar .k{transform-origin:50% 50%}}
 #dinding{position:fixed;inset:0;z-index:-1;overflow:hidden}
 #dinding>div{position:absolute;inset:-14% -22%;display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:16px;align-content:start;transform:rotate(-8deg)}

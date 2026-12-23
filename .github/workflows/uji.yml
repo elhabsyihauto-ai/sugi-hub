@@ -1,6 +1,9 @@
 name: Uji di Android virtual
 # Dijalankan manual sebelum merilis perubahan penting. Tidak memakai kunci dan tidak menerbitkan APK.
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      uji: { description: 'Daftar uji', default: '["mikrofon","pulih","tampilan","gulir"]' }
 permissions:
   contents: read
 jobs:
@@ -10,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        uji: [mikrofon, pulih, tampilan, gulir]
+        uji: ${{ fromJSON(inputs.uji) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

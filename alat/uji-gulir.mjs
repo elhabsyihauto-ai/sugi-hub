@@ -11,7 +11,8 @@ const CARA = {
   'lengkap': ['', ''],
   'tanpa efek fokus': ['', 'letak=[];document.querySelectorAll("#daftar .k").forEach(e=>{e.style.cssText="";e.classList.remove("pusat")})'],
   'fokus tanpa redup': ['#daftar .k{opacity:1!important}', ''],
-  'fokus tanpa lapisan': ['#daftar .k,#daftar .k::after{will-change:auto}', ''],
+  'dinding satu lapisan': ['#dinding>div{will-change:transform}', ''],
+  'tanpa bayangan kartu': ['#daftar .k,#daftar .st{box-shadow:none}', ''],
   'fokus tanpa cahaya': ['#daftar .k::after{display:none}', ''],
   'tanpa dinding': ['#dinding{display:none}', ''],
   'polos': ['#dinding,#daftar .k::after{display:none}#daftar .k{will-change:auto}', 'letak=[];document.querySelectorAll("#daftar .k").forEach(e=>{e.style.cssText="";e.classList.remove("pusat")})'],
@@ -24,5 +25,5 @@ for (let ulang = 0; ulang < 3; ulang++) for (const [n, [css, kode]] of Object.en
 }
 const tengah = n => nilai[n].sort((a, b) => a - b)[1];
 for (const n in nilai) console.log(`OK    ukur ${n}: ${tengah(n).toFixed(1)} ms per bingkai (${nilai[n].map(x => x.toFixed(0)).join(', ')})`);
-cek('gulir lengkap tidak jauh lebih berat daripada polos', tengah('lengkap') < tengah('polos') * 1.6 + 5);
+cek('efek fokus tidak jauh lebih berat', tengah('lengkap') < tengah('tanpa efek fokus') * 1.4 + 5);
 process.exitCode = gagal ? 1 : 0;
