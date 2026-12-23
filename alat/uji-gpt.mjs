@@ -20,11 +20,18 @@ buka(); cek('aplikasi siap', await siap());
 cek('pintu menyebut jumlah skill', await js(DAFTAR, '$("nGpt").textContent') === G.length + ' skill');
 await js(DAFTAR, '$("pintuGpt").click();1'); await tidur(1); potret('gpt');
 cek('daftar skill ChatGPT', await js(DAFTAR, 'layar+gpt+document.querySelectorAll("#daftar .k").length') === 'skilltrue' + G.length);
-/** Menempel sungguhan ke kolom sementara di halaman aplikasi, lalu membandingkan isinya. */
+/** Menempel sungguhan ke kolom sementara. Mengetik "uji" dulu membuktikan kolomnya benar-benar menerima papan ketik. */
 async function tempelan() {
-  await js(DAFTAR, 'document.getElementById("uji")?.remove();window.t=document.createElement("textarea");t.id="uji";t.style="position:fixed;top:0;left:0;height:80px;z-index:9";document.body.append(t);t.focus();1');
-  await tidur(1); sh('input keyevent 279'); await tidur(2);
-  const isi = await js(DAFTAR, 't.value'); await js(DAFTAR, 't.remove();1'); return isi;
+  await js(DAFTAR, 'document.getElementById("uji")?.remove();window.t=document.createElement("textarea");t.id="uji";t.style="position:fixed;top:40%;left:0;height:120px;z-index:9";document.body.append(t);1');
+  const [x, y] = (await js(DAFTAR, '(()=>{const r=t.getBoundingClientRect();return [(r.left+r.width/2)*devicePixelRatio,(r.top+r.height/2)*devicePixelRatio].map(Math.round).join()})()')).split(',').map(Number);
+  const atas = Number(await js(DAFTAR, 'Math.round((screen.height-innerHeight)*devicePixelRatio)'));
+  sh(`input tap ${x} ${y + Math.min(atas, 150)}`); await tidur(2); sh('input text uji'); await tidur(1);
+  const kontrol = await js(DAFTAR, 't.value+" "+(document.activeElement===t)');
+  await js(DAFTAR, 't.value="";1');
+  let cara = 'Ctrl+V'; sh('input keycombination 113 50'); await tidur(2);
+  let isi = await js(DAFTAR, 't.value');
+  if (!isi) { cara = 'tombol tempel'; sh('input keyevent 279'); await tidur(2); isi = await js(DAFTAR, 't.value'); }
+  await js(DAFTAR, 't.remove();1'); return {isi, info: `ketikan percobaan: ${kontrol}, cara: ${cara}`};
 }
 for (const id of ['sugi-horor', 'sugi-model-baju']) {
   await js(DAFTAR, `detailGpt("${id}");1`); await tidur(1); if (id === 'sugi-horor') potret('gptskill');
@@ -36,8 +43,8 @@ for (const id of ['sugi-horor', 'sugi-model-baju']) {
   } else cek(`${id}: tanpa Chrome tetap di aplikasi`, d.includes(PKG));
   buka(); await tidur(2);
   cek(`${id}: kembali ke daftar skill`, depan().includes(PKG) && await js(DAFTAR, 'layar+gpt') === 'skilltrue');
-  const isi = await tempelan(), asli = G.find(x => x.id === id).teks;
-  cek(`${id}: teks tersalin utuh`, isi === asli, `${(isi || '').length} dari ${asli.length} huruf`);
+  const {isi, info} = await tempelan(), asli = G.find(x => x.id === id).teks;
+  cek(`${id}: teks tersalin utuh`, isi === asli, `${(isi || '').length} dari ${asli.length} huruf, ${info}`);
 }
 cek('masuk ke Terakhir dipakai', await js(DAFTAR, 'JSON.stringify(ingat("terakhir-gpt"))') === '["sugi-model-baju","sugi-horor"]');
 await js(DAFTAR, '$("gptKeFlow").click();1'); cek('tombol ke Google Flow', await js(DAFTAR, 'layar') === 'flow');
