@@ -1,7 +1,18 @@
 // Pembantu uji: menggerakkan aplikasi lewat adb dan alat pengembang WebView.
 import {execFileSync} from 'node:child_process';
 export const PKG = 'com.suhudigital.sugihub.uji', AKT = `${PKG}/com.suhudigital.sugihub.MainActivity`;
-export const adb = (...a) => execFileSync('adb', a, {encoding: 'utf8', maxBuffer: 5e7});
+const jalan = a => execFileSync('adb', a, {encoding: 'utf8', maxBuffer: 5e7});
+/** Sambungan adb kadang terputus sesaat saat Android virtual sibuk: tunggu lalu ulangi, dan catat supaya terlihat. */
+export const adb = (...a) => {
+  for (let i = 0; ; i++) {
+    try { return jalan(a); } catch (e) {
+      if (i > 3 || !/error: (closed|device offline|device still)|no devices/.test(String(e.stderr))) throw e;
+      console.log('  sambungan adb terputus, diulang:', a.join(' ').slice(0, 80));
+      execFileSync('sleep', ['3']); execFileSync('timeout', ['60', 'adb', 'wait-for-device']);
+      try { console.log('  lama menyala (detik):', jalan(['shell', 'cat /proc/uptime']).trim()); } catch { /* dicoba lagi */ }
+    }
+  }
+};
 export const sh = c => adb('shell', c).trim();
 export const tidur = d => new Promise(r => setTimeout(r, d * 1000));
 export const pid = () => { try { return sh(`pidof ${PKG}`); } catch { return ''; } };
