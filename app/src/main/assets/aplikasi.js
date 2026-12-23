@@ -203,9 +203,10 @@ function fokus() {
 addEventListener('scroll', () => { jadwal ||= requestAnimationFrame(fokus); }, {passive: true});
 addEventListener('resize', () => { if (layar === 'skill') ukurFokus(); });
 
-// Dinding gambar di belakang menu: 45 gambar diacak (langkah 17), jadi gambar yang sama baru muncul lagi setelah 45 petak.
-// Awalnya acak tiap aplikasi dibuka, karena di HP hanya sekitar separuh gambar yang muat.
-const mulaiLatar = Math.floor(Math.random() * 45);
-$('dinding').firstElementChild.innerHTML = Array.from({length: 66}, (_, i) => `<span style="background-image:url(latar/${(i + mulaiLatar) * 17 % 45 + 1}.webp)"></span>`).join('');
+// Dinding gambar di belakang menu. Urutannya sengaja: gambar manusia selalu diselingi gambar fantasi atau benda.
+const LATAR = [58,20,4,51,16,45,7,48,19,18,61,15,32,22,55,10,43,59,38,44,30,53,12,42,60,11,3,6,56,41,29,46,27,33,35,54,9,8,47,2,5,13,52,21,24,62,1,26,28,50,25,34,49,36,23,17,63,40,37,57,14,39,31];
+// Awalnya acak tiap aplikasi dibuka, karena di HP hanya sekitar sepertiga gambar yang muat.
+const mulaiLatar = Math.floor(Math.random() * LATAR.length);
+$('dinding').firstElementChild.innerHTML = Array.from({length: 66}, (_, i) => `<span style="background-image:url(latar/${LATAR[(i + mulaiLatar) % LATAR.length]}.webp)"></span>`).join('');
 
 muatUlangKonten();
