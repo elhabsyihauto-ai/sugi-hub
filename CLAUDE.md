@@ -12,7 +12,7 @@ Pemilik proyek pemula dan bekerja dari HP. Jawab dalam bahasa Indonesia sederhan
 ## Susunan
 - `app/src/main/java/.../MainActivity.java`: layar akun, tab, pemasangan skill. Setiap akun = satu profil WebView (`WebViewCompat.setProfile`, dipanggil sebelum apa pun).
 - `Akun.java` daftar akun · `Konten.java` katalog dan kabar · `Pemasang.java` skrip pengisi kolom chat · `Unduhan.java` simpan foto/video.
-- `app/src/main/assets/`: tampilan daftar akun, skill, kabar. Berbicara ke Android lewat `window.SugiHub`. `latar/` = 11 gambar dinding buatan pemilik (Google Flow). Jembatan ini tidak boleh dipasang ke halaman Muse.
+- `app/src/main/assets/`: tampilan daftar akun, skill, kabar. Berbicara ke Android lewat `window.SugiHub`. `latar/` = 11 gambar dinding buatan pemilik (Google Flow), `skill/<id>.webp` = gambar bulat tiap skill (264 px); skill tanpa gambar memakai emoji `stiker`. Jembatan ini tidak boleh dipasang ke halaman Muse.
 - `konten/`: isi yang bisa diperbarui tanpa APK baru. Alamat sumbernya di `Konten.SUMBER`.
 - `index.html` (akar repo): halaman web skill di GitHub Pages, membaca `konten/katalog.json` yang sama. Tidak ikut masuk APK.
 - Mikrofon: hanya audio, hanya `https://muse.ai`, hanya akun yang sedang terbuka (`mintaMikrofon`). Rekaman dihentikan saat pindah akun atau aplikasi ditinggal.

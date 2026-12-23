@@ -26,8 +26,9 @@ button:active{filter:brightness(1.15)}:focus-visible{outline:3px solid #ffd873;o
 input,textarea{width:100%;border:1px solid var(--garis);border-radius:14px;background:#0e0b07d9;padding:12px 14px;font-size:16px}::placeholder{color:var(--redup);opacity:1}
 #skill .isi{padding-top:14px;padding-bottom:30px}#skill h2{font-size:20px;margin:22px 0 10px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
 .k{text-align:left;width:100%;display:flex;align-items:center;gap:14px}.k>div:last-child{flex:1}.k b{display:block;font-size:17px;line-height:1.25}.k span{font-size:15px;color:var(--redup)}.k em{display:block;font-style:normal;font-size:13px;font-weight:700;color:#ffd873;margin-top:4px}
-.st{flex:none;width:58px;height:58px;display:grid;place-items:center;font-size:32px;line-height:1;border-radius:18px;border:3px solid #fff;background:var(--lembut);box-shadow:0 2px 6px #0008;transform:rotate(-5deg)}
-.g .k:nth-child(even) .st{transform:rotate(5deg)}.w0{background:#ffdf9e}.w1{background:#f9c9bd}.w2{background:#cfe6b8}.w3{background:#bfe0ea}.w4{background:#e3cdf0}.w5{background:#e5d3b8}.w6{background:#f7c6d9}.d .st{justify-self:start;margin:4px}
+.st{flex:none;position:relative;overflow:hidden;width:78px;height:78px;display:grid;place-items:center;font-size:38px;line-height:1;border-radius:50%;border:3px solid #ffd873;background:var(--lembut);box-shadow:0 0 16px #e0a83a80}.st img{position:absolute;inset:0;width:100%;height:100%}.k{border-radius:32px 22px 22px 32px;padding:10px 14px 10px 10px}
+.w0{background:#ffdf9e}.w1{background:#f9c9bd}.w2{background:#cfe6b8}.w3{background:#bfe0ea}.w4{background:#e3cdf0}.w5{background:#e5d3b8}.w6{background:#f7c6d9}.d .st{justify-self:center;width:132px;height:132px;font-size:64px}.d .st+h2{text-align:center}
+#keSkill{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 14px}#keSkill img{width:44px;height:44px;border-radius:50%;border:2px solid var(--gelap)}
 .at{display:block;text-align:left;margin:0 0 12px}.at small{display:block;font-weight:500;font-size:14px}
 .kb{background:var(--kartu);border:1px solid var(--garis);border-radius:18px;padding:16px;margin-top:12px}.kb small{color:var(--redup)}.kb h2{font-size:18px}.kb p{white-space:pre-line;margin-top:4px}.kb button{margin-top:10px}
 dialog{border:1px solid var(--garis);padding:0;width:min(100%,560px);max-width:100%;max-height:88%;margin:auto auto 0;border-radius:26px 26px 0 0;background:#1c150c;color:var(--tinta);overflow:auto}dialog::backdrop{background:#000000b8}
@@ -41,7 +42,7 @@ dialog{border:1px solid var(--garis);padding:0;width:min(100%,560px);max-width:1
 </style></head><body>
 <div id="dinding" aria-hidden="true"><div></div></div>
 <div id="awal"><div class="kop"><b>SUGI <i>PARALEL</i></b><small>by Suhu Digital</small></div>
-<div class="w"><button class="emas" id="keSkill">🧠 Skill Sugi: iklan, drama, animasi</button><button class="lebar" id="keKabar">📣 Kabar</button>
+<div class="w"><button class="emas" id="keSkill"><img src="skill/semua.webp" alt="">Skill Sugi: iklan, drama, animasi</button><button class="lebar" id="keKabar">📣 Kabar</button>
 <h1>Akun Muse saya</h1><div id="akun" style="display:grid;gap:10px"></div></div>
 <div class="lantai"><div class="w"><button class="gelap" id="tambah">+ Tambah akun</button></div></div></div>
 <div id="skill" hidden><div class="bar"><div class="w"><div class="a"><button data-mundur aria-label="Kembali">←</button><div><h1>Skill Sugi</h1><small id="untuk"></small></div></div><div class="chips" id="chips"></div></div></div>

@@ -47,7 +47,9 @@ function kembali() {
 }
 
 /** Stiker tiap skill diambil dari katalog; warna alasnya mengikuti kategori. */
-const stiker = x => `<div class="st w${[...new Set(K.skill.map(s => s.kategori))].indexOf(x.kategori) % 7}" aria-hidden="true">${aman(x.stiker || '⭐')}</div>`;
+const stiker = x => `<div class="st w${[...new Set(K.skill.map(s => s.kategori))].indexOf(x.kategori) % 7}" aria-hidden="true">${aman(x.stiker || '⭐')}<img src="skill/${encodeURIComponent(x.id)}.webp" alt=""></div>`;
+// Skill baru dari katalog mungkin belum punya gambar: tampilkan emojinya saja.
+document.addEventListener('error', e => { if (e.target.matches && e.target.matches('.st img')) e.target.remove(); }, true);
 function gambarSkill() {
   const a = cariAkun(target), p = a && a.pasang || {}, q = $('cari').value.trim().toLowerCase();
   $('untuk').textContent = a ? 'Untuk ' + a.nama : 'Semua skill bisa dipakai di semua akun';
