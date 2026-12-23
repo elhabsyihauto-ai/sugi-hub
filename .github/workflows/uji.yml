@@ -40,3 +40,6 @@ jobs:
         run: |
           pip install -q --break-system-packages pillow
           node alat/uji-${{ matrix.uji }}.mjs app/build/outputs/apk/debug/app-debug.apk
+      - name: Catatan Android virtual
+        if: failure()
+        run: tail -30 emulator.log

@@ -10,10 +10,10 @@ sh('logcat -c');
 try { adb('uninstall', PKG); } catch { /* belum terpasang */ }
 adb('install', process.argv[2]);
 const siap = async () => { for (let i = 0; i < 30; i++) { if (await js(DAFTAR, 'typeof S==="object"&&document.readyState==="complete"')) return true; await tidur(1); } return false; };
-// Chrome versi uji: lewati layar sambutan supaya alamatnya langsung terbuka.
+// Chrome versi uji: lewati layar sambutan. Halaman Flow sengaja tidak dimuat: menggambarnya mematikan Android virtual, dan yang diuji hanya alamatnya.
 sh('pm list packages com.android.chrome').includes('chrome') ? console.log('OK    Chrome tersedia') : console.log('OK    Chrome TIDAK tersedia, hanya pesannya yang diuji');
 const adaChrome = sh('pm list packages com.android.chrome').includes('chrome');
-if (adaChrome) sh(`am set-debug-app --persistent com.android.chrome; echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line`);
+if (adaChrome) sh(`am set-debug-app --persistent com.android.chrome; echo 'chrome --disable-fre --no-default-browser-check --no-first-run --host-resolver-rules="MAP labs.google 127.0.0.1, MAP flow.google.com 127.0.0.1"' > /data/local/tmp/chrome-command-line`);
 buka(); cek('aplikasi siap', await siap());
 await js(DAFTAR, '$("pintuFlow").click();1'); await tidur(1); cek('pintu Flow terbuka', await js(DAFTAR, 'layar') === 'flow'); potret('flowkosong');
 const tambah = (n, e) => js(DAFTAR, `isianFlow();$("fNama").value=${JSON.stringify(n)};$("fEmail").value=${JSON.stringify(e)};document.querySelector("[data-a=simpan]").click();F.length+" "+$("dlg").open`);

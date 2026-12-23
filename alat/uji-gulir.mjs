@@ -11,10 +11,6 @@ const CARA = {
   'lengkap': ['', ''],
   'tanpa efek fokus': ['', 'letak=[];document.querySelectorAll("#daftar .k").forEach(e=>{e.style.cssText="";e.classList.remove("pusat")})'],
   'fokus tanpa cahaya': ['#daftar .k::after{display:none!important}', ''],
-  'cahaya tanpa animasi': ['#daftar .k.pusat::after{animation:none}', ''],
-  'cahaya luar saja, tanpa animasi': ['#daftar .k.pusat::after{animation:none;box-shadow:0 0 26px #e0a83a8c}', ''],
-  'cahaya tanpa kabur': ['#daftar .k.pusat::after{animation:none;border-width:2px;box-shadow:0 0 0 3px #e0a83a59,0 0 0 7px #e0a83a26;background:#e0a83a1f}', ''],
-  'cahaya gradasi': ['#daftar .k.pusat::after{animation:none;box-shadow:none;border:0;inset:-14px;border-radius:0;background:radial-gradient(closest-side,#e0a83a59,#e0a83a00)}', ''],
   'polos': ['#dinding,#daftar .k::after{display:none}#daftar .k{will-change:auto}', 'letak=[];document.querySelectorAll("#daftar .k").forEach(e=>{e.style.cssText="";e.classList.remove("pusat")})'],
 };
 const nilai = {};
