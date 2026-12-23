@@ -53,7 +53,7 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
     static final String MUSE = "https://muse.ai/";
     private static final String HALAMAN = "https://appassets.androidplatform.net/assets/index.html";
-    private static final int KREM = 0xFFFAF3E3, COKELAT = 0xFF3B2A1A, EMAS = 0xFFC9A24D, PUTIH = 0xFFFFFDF8, GARIS = 0xFFE6D7B3;
+    private static final int DASAR = 0xFF0E0B07, TULISAN = 0xFFFBF8F4, EMAS = 0xFFE9AE3C, KARTU = 0xFF221A0F, GARIS = 0xFF7A5C26, GELAP = 0xFF231602;
     /** Situs yang dibuka di dalam aplikasi. Selain ini dibuka di browser. */
     private static final String[] DALAM = {"muse.ai", "meta.com", "meta.ai", "facebook.com", "instagram.com"};
     private static final int MAKS_TERBUKA = 3;
@@ -92,7 +92,7 @@ public class MainActivity extends Activity {
         if (didukung) bersihkanProfil();
 
         FrameLayout akar = new FrameLayout(this);
-        akar.setBackgroundColor(KREM);
+        akar.setBackgroundColor(DASAR);
         layarAkun = buatLayarAkun();
         layarAkun.setVisibility(View.GONE);
         akar.addView(layarAkun, penuh());
@@ -175,7 +175,7 @@ public class MainActivity extends Activity {
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     private WebView buatTampilan() {
         WebView w = new WebView(this);
-        w.setBackgroundColor(KREM);
+        w.setBackgroundColor(DASAR);
         w.setOverScrollMode(View.OVER_SCROLL_NEVER);
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
@@ -226,14 +226,14 @@ public class MainActivity extends Activity {
     private LinearLayout buatLayarAkun() {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
-        l.setBackgroundColor(KREM);
+        l.setBackgroundColor(DASAR);
         HorizontalScrollView g = new HorizontalScrollView(this);
         g.setHorizontalScrollBarEnabled(false);
         tab = new LinearLayout(this);
         tab.setPadding(dp(8), dp(6), dp(8), dp(6));
         g.addView(tab);
         l.addView(g, new LinearLayout.LayoutParams(-1, -2));
-        alamat = tulisan("", 12, 0xFF7B6543);
+        alamat = tulisan("", 12, 0xFFD9C9A8);
         alamat.setGravity(Gravity.CENTER);
         l.addView(alamat, new LinearLayout.LayoutParams(-1, -2));
         kemajuan = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
@@ -242,7 +242,7 @@ public class MainActivity extends Activity {
         wadah = new FrameLayout(this);
         l.addView(wadah, new LinearLayout.LayoutParams(-1, 0, 1));
         LinearLayout bawah = new LinearLayout(this);
-        bawah.setBackgroundColor(PUTIH);
+        bawah.setBackgroundColor(KARTU);
         tombolBawah(bawah, "←\nKembali", v -> mundur());
         tombolBawah(bawah, "⟳\nMuat ulang", v -> { WebView w = kini(); if (w != null) { if (w.getUrl() == null) w.loadUrl(MUSE); else w.reload(); } });
         tombolBawah(bawah, "🧠\nSkill", v -> { js("bukaSkill(" + JSONObject.quote(aktif) + ")"); perlihatkanAkun(false); });
@@ -252,7 +252,7 @@ public class MainActivity extends Activity {
     }
 
     private void tombolBawah(LinearLayout l, String t, View.OnClickListener k) {
-        TextView v = tulisan(t, 12, COKELAT);
+        TextView v = tulisan(t, 12, TULISAN);
         v.setGravity(Gravity.CENTER);
         v.setOnClickListener(k);
         l.addView(v, new LinearLayout.LayoutParams(0, -1, 1));
@@ -263,14 +263,14 @@ public class MainActivity extends Activity {
         for (JSONObject a : akun.semua()) {
             final String id = a.optString("id");
             boolean ini = id.equals(aktif);
-            TextView v = tulisan(a.optString("nama") + (a.optBoolean("kuota") ? " ⏳" : ""), 15, ini ? 0xFFF2DC9B : COKELAT);
-            chip(v, ini ? COKELAT : PUTIH);
+            TextView v = tulisan(a.optString("nama") + (a.optBoolean("kuota") ? " ⏳" : ""), 15, ini ? GELAP : TULISAN);
+            chip(v, ini ? EMAS : KARTU);
             v.setOnClickListener(x -> buka(id));
             pasangTab(v);
             if (ini) v.post(() -> { if (v.getParent() == tab) v.requestRectangleOnScreen(new android.graphics.Rect(0, 0, v.getWidth(), v.getHeight())); });
         }
-        TextView t = tulisan("+", 18, COKELAT);
-        chip(t, PUTIH);
+        TextView t = tulisan("+", 18, TULISAN);
+        chip(t, KARTU);
         t.setContentDescription("Tambah akun");
         t.setOnClickListener(x -> { String id = akun.tambah(); if (id != null) buka(id); });
         pasangTab(t);

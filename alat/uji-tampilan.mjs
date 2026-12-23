@@ -1,0 +1,40 @@
+// Memeriksa tema: gambar dinding termuat, menu tampil, Muse tidak ikut gelap, dan gulir tidak lebih berat karena dinding.
+// Tangkapan layar dicetak ke log sebagai base64 (baris GAMBAR nama n potongan).
+import {execFileSync} from 'node:child_process';
+import {PKG, adb, sh, tidur, layar, buka, gagal, cek, js, DAFTAR, MUSE, diAkun} from './bantu.mjs';
+
+const potret = n => {
+  const png = execFileSync('adb', ['exec-out', 'screencap', '-p'], {maxBuffer: 5e7});
+  const b = execFileSync('python3', ['-c', 'import sys,io,base64\nfrom PIL import Image\nm=Image.open(io.BytesIO(sys.stdin.buffer.read())).convert("RGB");m.thumbnail((540,1300));o=io.BytesIO();m.save(o,"WEBP",quality=70);print(base64.b64encode(o.getvalue()).decode())'], {input: png, encoding: 'utf8'}).trim();
+  b.match(/.{1,3000}/g).forEach((p, i) => console.log(`GAMBAR ${n} ${i} ${p}`));
+};
+const gulir = async () => { // rata-rata jarak antarbingkai (ms) saat menggulir
+  await js(DAFTAR, 'window.f=[];window.lari=1;scrollTo(0,0);(function g(t){f.push(t);scrollBy(0,18);lari&&requestAnimationFrame(g)})(performance.now());1'); await tidur(4);
+  return js(DAFTAR, 'lari=0;Math.round((f.at(-1)-f[1])/(f.length-2)*10)/10');
+};
+
+sh('settings put global hidden_api_policy 1; logcat -c');
+try { adb('uninstall', PKG); } catch { /* belum terpasang */ }
+adb('install', process.argv[2]);
+buka();
+let siap; for (let i = 0; i < 30 && !siap; i++) { siap = await js(DAFTAR, 'typeof S==="object"&&document.readyState==="complete"?S.data():""'); await tidur(1); }
+cek('aplikasi siap', !!siap);
+await js(DAFTAR, 'window.hasil=[];for(let i=1;i<12;i++){const m=new Image();m.onload=()=>hasil.push(m.naturalWidth);m.onerror=()=>hasil.push(0);m.src=`latar/${i}.webp`}1'); await tidur(2);
+const g = await js(DAFTAR, 'JSON.stringify(hasil)'); cek('11 gambar dinding termuat', JSON.parse(g).filter(x => x === 420).length === 11, g);
+cek('petak dinding terpasang', await js(DAFTAR, 'document.querySelectorAll("#dinding span").length') === 66);
+potret('kosong');
+for (let i = 0; i < 2; i++) { await js(DAFTAR, 'S.tambah()'); await diAkun(); await tidur(3); }
+cek('Muse tetap memakai tema terang seperti sebelumnya', await js(MUSE, 'matchMedia("(prefers-color-scheme: dark)").matches', true) === false);
+potret('muse');
+await js(DAFTAR, 'S.kuota(D.akun[0].id,true);1');
+for (let i = 0; i < 5 && !/Tambah akun/.test(layar()); i++) { sh('input keyevent BACK'); await tidur(2); }
+cek('kembali ke daftar akun', /Tambah akun/.test(layar())); potret('daftar');
+await js(DAFTAR, 'document.querySelector(".titik").click();1'); await tidur(1); potret('menu');
+await js(DAFTAR, 'document.querySelector("[data-a=tutup]").click();bukaSkill(D.akun[0].id);1'); await tidur(1); potret('skill');
+const a = await gulir(); await js(DAFTAR, '$("dinding").hidden=true;1'); const b = await gulir(); await js(DAFTAR, '$("dinding").hidden=false;1');
+cek('gulir tidak jauh lebih berat karena dinding', a > 0 && b > 0 && a < b * 1.5 + 5, `dengan dinding ${a} ms, tanpa ${b} ms`);
+await js(DAFTAR, 'scrollTo(0,0);document.querySelector("[data-s=sugi-model-baju]").click();1'); await tidur(1); potret('detail');
+await js(DAFTAR, 'document.querySelector("[data-a=tutup]").click();pindah("awal");1'); await tidur(1);
+await js(DAFTAR, '$("keKabar").click();1'); await tidur(1); potret('kabar');
+cek('tidak ada crash', !sh('logcat -d -b crash || true').includes(`Process: ${PKG}`));
+process.exit(gagal ? 1 : 0);

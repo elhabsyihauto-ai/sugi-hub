@@ -124,3 +124,6 @@ $('isiKabar').addEventListener('click', e => { const b = e.target.closest('[data
 document.querySelectorAll('[data-mundur]').forEach(b => { b.onclick = kembali; });
 setInterval(() => { if (layar === 'awal' && !document.hidden && !$('dlg').open) gambarAwal(); }, 60000);
 muatUlangKonten();
+
+// Dinding gambar di belakang menu.
+$('dinding').firstElementChild.innerHTML = Array.from({length: 66}, (_, i) => `<span style="background-image:url(latar/${i % 11 + 1}.webp)"></span>`).join('');
