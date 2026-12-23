@@ -107,15 +107,17 @@ function isian(judul, nilai, maks, panjang, simpan) {
 const simpanFlow = l => { S.simpanFlow(JSON.stringify(l)); segar(); };
 const ubahFlow = (id, x) => simpanFlow(F.map(a => a.id === id ? {...a, ...x} : a));
 function bukaFlow(id) { const a = F.find(x => x.id === id); if (!a) return; ubahFlow(id, {dibuka: Date.now()}); S.bukaFlow(a.id, a.email); }
+/** Nama bawaan memakai nomor terkecil yang belum dipakai. */
+const namaFlow = () => { let n = 1; while (F.some(a => a.nama.toLowerCase() === 'flow ' + n)) n++; return 'Flow ' + n; };
 function isianFlow(id) {
   const a = F.find(x => x.id === id);
-  dialog(`<h2>${a ? 'Ubah akun Flow' : 'Tambah akun Flow'}</h2><label>Nama (boleh dikosongkan)<input id="fNama" maxlength="30" placeholder="Flow ${F.length + 1}"></label><label>Email akun Google<input id="fEmail" type="email" inputmode="email" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="254" placeholder="nama@gmail.com"></label><p class="salah" id="fSalah" role="alert"></p><p>Cukup email, jangan isi sandi. Email disimpan di HP ini dan hanya dipakai untuk membuka Flow. Akunnya harus sudah login di Chrome.</p><button class="emas" data-a="simpan">Simpan</button>`, {simpan: () => {
+  dialog(`<h2>${a ? 'Ubah akun Flow' : 'Tambah akun Flow'}</h2><label>Nama (boleh dikosongkan)<input id="fNama" maxlength="30" placeholder="${namaFlow()}"></label><label>Email akun Google<input id="fEmail" type="email" inputmode="email" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="254" placeholder="nama@gmail.com"></label><p class="salah" id="fSalah" role="alert"></p><p>Cukup email, jangan isi sandi. Email disimpan di HP ini dan hanya dipakai untuk membuka Flow. Akunnya harus sudah login di Chrome.</p><button class="emas" data-a="simpan">Simpan</button>`, {simpan: () => {
     const email = $('fEmail').value.trim().toLowerCase(), nama = $('fNama').value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $('fSalah').textContent = 'Emailnya belum benar. Contoh: nama@gmail.com'; return; }
     if (F.some(x => x.email === email && x.id !== id)) { $('fSalah').textContent = 'Email ini sudah ada di daftar.'; return; }
     tutup();
     if (a) ubahFlow(id, {email, nama: nama || a.nama});
-    else simpanFlow([...F, {id: 'flow-' + Date.now().toString(36), nama: nama || 'Flow ' + (F.length + 1), email, catatan: '', kuota: false, dibuka: 0}]);
+    else simpanFlow([...F, {id: 'flow-' + Date.now().toString(36), nama: nama || namaFlow(), email, catatan: '', kuota: false, dibuka: 0}]);
   }});
   $('fNama').value = a ? a.nama : ''; $('fEmail').value = a ? a.email : ''; $(a ? 'fNama' : 'fEmail').focus();
 }

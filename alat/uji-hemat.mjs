@@ -16,5 +16,10 @@ for (const i of [0, 2, 1]) { await pilih(i); const u = await muse('location.hash
 for (let i = 0; i < 12; i++) { await js(DAFTAR, `S.buka(D.akun[${i % 4}].id);1`); await tidur(.2); }
 await tidur(3); cek('pindah cepat 12 kali: tetap 1 yang hidup', (await hidup()).length === 1); cek('akun terakhir tetap tampil', await diAkun());
 await js(DAFTAR, 'S.hapus(D.akun[3].id);1'); await tidur(2); cek('hapus akun aman', await js(DAFTAR, 'segar();D.akun.length') === 3);
+const nama = () => js(DAFTAR, 'segar();D.akun.map(a=>a.nama).join()');
+const tambah = async () => { await js(DAFTAR, 'S.tambah();1'); await tidur(2); };
+await js(DAFTAR, 'S.hapus(D.akun[1].id);1'); await tidur(1); await tambah(); let n = await nama(); cek('nomor yang kosong diisi lagi', n === 'Muse 1,Muse 3,Muse 2', n);
+await js(DAFTAR, 'D.akun.forEach(a=>S.hapus(a.id));1'); await tidur(2); await tambah(); await tambah(); n = await nama(); cek('semua dihapus: nomor mulai dari 1', n === 'Muse 1,Muse 2', n);
+cek('akun baru tidak mewarisi halaman akun lama', !/jejak/.test(await muse('location.hash') || ''));
 cek('tidak ada crash', !sh('logcat -d -b crash || true').includes(`Process: ${PKG}`));
 process.exitCode = gagal ? 1 : 0;

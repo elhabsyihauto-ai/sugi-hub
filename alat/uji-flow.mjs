@@ -59,9 +59,10 @@ async function alamat() {
   return {tab: 0, semua: niat};
 }
 sh(`am force-stop ${PKG}`); buka(); await siap();
-cek('daftar Flow tetap ada setelah aplikasi ditutup', await js(DAFTAR, 'F.map(a=>a.nama).join()') === 'Akun Kantor,Flow 2');
+cek('daftar Flow tetap ada setelah aplikasi ditutup', await js(DAFTAR, 'F.map(a=>a.nama).join()') === 'Akun Kantor,Flow 1');
 cek('dibuka mulai dari dua pintu', await js(DAFTAR, 'layar+" "+$("nFlow").textContent') === 'pintu 2 akun');
 await js(DAFTAR, 'menuFlow(F[1].id);document.querySelector("[data-a=hapus]").click();document.querySelector("[data-a=ya]").click();1');
 cek('hapus satu akun Flow', await js(DAFTAR, 'F.length') === 1);
+await tambah('', 'tiga@example.com'); cek('nomor Flow yang kosong dipakai lagi', await js(DAFTAR, 'F.map(a=>a.nama).join()') === 'Akun Kantor,Flow 1');
 cek('tidak ada crash', !sh('logcat -d -b crash || true').includes(`Process: ${PKG}`));
 process.exitCode = gagal ? 1 : 0;

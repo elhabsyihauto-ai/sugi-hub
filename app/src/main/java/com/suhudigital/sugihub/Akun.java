@@ -32,14 +32,22 @@ final class Akun {
         return null;
     }
 
+    /** Nomor terkecil yang belum dipakai nama akun mana pun, jadi kembali ke 1 setelah semua dihapus. */
+    private int nomorKosong() {
+        for (int n = 1; ; n++) {
+            boolean ada = false;
+            for (JSONObject a : semua()) if (a.optString("nama").equalsIgnoreCase("Muse " + n)) ada = true;
+            if (!ada) return n;
+        }
+    }
+
     synchronized String tambah() {
-        int n = p.getInt("nomor", 0) + 1;
+        int n = nomorKosong();
         String id = "akun-" + UUID.randomUUID();
         try {
             daftar.put(new JSONObject().put("id", id).put("nama", "Muse " + n).put("catatan", "")
                 .put("kuota", false).put("dibuka", 0).put("pasang", new JSONObject()));
         } catch (JSONException e) { return null; }
-        p.edit().putInt("nomor", n).apply();
         simpan();
         return id;
     }
