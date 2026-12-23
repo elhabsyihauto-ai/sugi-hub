@@ -28,6 +28,7 @@ import org.json.JSONObject;
 final class Unduhan {
     private final MainActivity m;
     private String token;
+    private WebView asal;
     private OutputStream keluar;
     private Uri tujuan;
 
@@ -53,6 +54,7 @@ final class Unduhan {
             if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) { m.pesan("Unduhan ini belum didukung. Perbarui Android System WebView."); return; }
             tutup(false);
             token = UUID.randomUUID().toString();
+            this.asal = w;
             if (url.startsWith("blob:")) nama = "muse-" + System.currentTimeMillis();
             m.pesan("Menyimpan berkas…");
             w.evaluateJavascript("(" + KIRIM + ")(" + JSONObject.quote(url) + "," + JSONObject.quote(token) + "," + JSONObject.quote(nama) + ")", null);
@@ -110,8 +112,13 @@ final class Unduhan {
         }
     }
 
+    /** Halaman ini masih mengirim berkas ke folder Unduhan. */
+    boolean sibuk(WebView w) { return token != null && w == asal; }
+
     private void tutup(boolean berhasil) {
+        if (asal != null) asal.post(m::lepasLain);
         token = null;
+        asal = null;
         try { if (keluar != null) keluar.close(); } catch (IOException e) { berhasil = false; }
         keluar = null;
         if (tujuan != null) {

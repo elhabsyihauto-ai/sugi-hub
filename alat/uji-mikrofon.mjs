@@ -40,7 +40,7 @@ await js(DAFTAR, 'S.tambah()'); await tidur(8);
 cek('akun 2 terbuka', await muse('window.akun') === undefined && await muse('location.host') === 'muse.ai');
 await muse('window.akun=2'); await minta('{audio:true}'); h = await hasil(); cek('akun 2: mikrofon jalan tanpa bertanya lagi', h === 'boleh audio live' && !SISTEM.test(layar()), h);
 await js(DAFTAR, 'S.buka(JSON.parse(JSON.parse(S.data()).akun)[0].id)'); await tidur(2);
-cek('kembali ke akun 1: rekaman tadi sudah berhenti', await muse('window.akun+" "+arus.getTracks()[0].readyState') === '1 ended');
+await tidur(6); cek('kembali ke akun 1: rekaman tadi sudah hilang bersama halamannya', await muse('typeof window.arus+" "+location.host') === 'undefined muse.ai');
 await minta('{audio:true}'); h = await hasil(); cek('akun 1: mikrofon jalan lagi', h === 'boleh audio live', h);
 // Android boleh menunda onStop beberapa detik, jadi tunggu sampai aplikasi benar-benar berhenti terlihat.
 const keadaan = () => (sh(`dumpsys activity activities | grep -A40 "ActivityRecord.*${PKG}" | grep -m1 -o "state=[A-Z]*" || true`) || '?');

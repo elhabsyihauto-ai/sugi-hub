@@ -3,7 +3,7 @@ name: Uji di Android virtual
 on:
   workflow_dispatch:
     inputs:
-      uji: { description: 'Daftar uji', default: '["mikrofon","pulih","tampilan","gulir","flow","simpan"]' }
+      uji: { description: 'Daftar uji', default: '["mikrofon","pulih","tampilan","gulir","flow","simpan","hemat"]' }
 permissions:
   contents: read
 jobs:

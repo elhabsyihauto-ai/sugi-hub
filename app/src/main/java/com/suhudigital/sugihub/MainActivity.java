@@ -57,14 +57,15 @@ public class MainActivity extends Activity {
     private static final int DASAR = 0xFF0E0B07, TULISAN = 0xFFFBF8F4, EMAS = 0xFFE9AE3C, KARTU = 0xFF221A0F, GARIS = 0xFF7A5C26, GELAP = 0xFF231602;
     /** Situs yang dibuka di dalam aplikasi. Selain ini dibuka di browser. */
     private static final String[] DALAM = {"muse.ai", "meta.com", "meta.ai", "facebook.com", "instagram.com"};
-    private static final int MAKS_TERBUKA = 3;
     /** Bila aplikasi sempat ditutup HP, akun terakhir dibuka lagi selama belum lewat dari ini. */
     private static final long BATAS_PULIH = 15 * 60_000;
     private static final int BATAS_KEADAAN = 200_000;
 
     private final Handler utas = new Handler(Looper.getMainLooper());
-    /** Akun yang sedang hidup, urut dari yang paling lama tidak dipakai. */
+    /** Akun yang sedang hidup. Hanya akun yang dipakai, supaya hemat baterai dan memori. */
     private final LinkedHashMap<String, WebView> terbuka = new LinkedHashMap<>(8, 0.75f, true);
+    /** Halaman terakhir akun yang sudah dilepas, supaya dibuka lagi di tempat yang sama. */
+    private final Map<String, Bundle> jejak = new java.util.HashMap<>();
     private Akun akun;
     private Unduhan unduhan;
     private WebView tampilan;
@@ -308,10 +309,12 @@ public class MainActivity extends Activity {
         if (w == null) {
             w = buatMuse(id);
             terbuka.put(id, w);
+            Bundle j = jejak.remove(id);
+            if (j != null && halaman == null && keadaan == null) { halaman = j.getString("halaman"); keadaan = j.getBundle("keadaan"); }
             wadah.addView(w, penuh());
             if (keadaan == null || w.restoreState(keadaan) == null) w.loadUrl(halaman != null && boleh(Uri.parse(halaman)) ? halaman : MUSE);
         }
-        while (terbuka.size() > MAKS_TERBUKA) lepas(terbuka.keySet().iterator().next());
+        lepasLain();
         for (Map.Entry<String, WebView> e : new ArrayList<>(terbuka.entrySet())) {
             boolean ini = e.getKey().equals(id);
             e.getValue().setVisibility(ini ? View.VISIBLE : View.GONE);
@@ -377,9 +380,28 @@ public class MainActivity extends Activity {
 
     private WebView kini() { return aktif == null ? null : terbuka.get(aktif); }
 
+    /** Menutup semua akun selain yang sedang dipakai. Yang masih menyimpan berkas ditunggu sampai selesai. */
+    void lepasLain() {
+        for (String id : new ArrayList<>(terbuka.keySet())) {
+            if (id.equals(aktif) || aktif == null) continue;
+            WebView w = terbuka.get(id);
+            if (w == null || unduhan.sibuk(w)) continue;
+            if (w.getUrl() != null) {
+                Bundle j = new Bundle(), k = new Bundle();
+                j.putString("halaman", w.getUrl());
+                if (w.saveState(k) != null && ukuran(k) < BATAS_KEADAAN) j.putBundle("keadaan", k);
+                jejak.put(id, j);
+            }
+            hentikanMikrofon(w);
+            lepas(id);
+        }
+    }
+
     private void lepas(String id) {
         WebView w = terbuka.remove(id);
         if (w == null) return;
+        Profile p = ProfileStore.getInstance().getProfile(id);
+        if (p != null) { android.webkit.CookieManager c = p.getCookieManager(); penyimpan.execute(c::flush); }
         wadah.removeView(w);
         w.destroy();
     }
@@ -407,6 +429,7 @@ public class MainActivity extends Activity {
     private void hapus(String id) {
         if (!akun.ada(id)) return;
         lepas(id);
+        jejak.remove(id);
         akun.hapus(id);
         if (didukung) {
             Profile p = ProfileStore.getInstance().getProfile(id);
@@ -656,8 +679,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         utas.removeCallbacksAndMessages(null);
-        penyimpan.shutdown();
         for (String id : new ArrayList<>(terbuka.keySet())) lepas(id);
+        penyimpan.shutdown();
         if (tampilan != null) { ((ViewGroup) tampilan.getParent()).removeView(tampilan); tampilan.destroy(); }
         super.onDestroy();
     }
