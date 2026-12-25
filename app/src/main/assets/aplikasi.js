@@ -161,10 +161,10 @@ function detail(id) {
     pasang: () => pasang(id), salin: () => S.salin(id), lihat: () => { $('isi').textContent = x.teks; $('isi').hidden = !$('isi').hidden; }
   });
 }
-/** Skill untuk ChatGPT: teksnya disalin, lalu ChatGPT dibuka di Chrome. Menempel dan mengirim tetap dilakukan pengguna. */
+/** Skill untuk ChatGPT: ChatGPT dibuka di Chrome dengan teks sudah terisi, dan teksnya juga disalin. Mengirim tetap dilakukan pengguna. */
 function detailGpt(id) {
   const x = G.find(s => s.id === id); if (!x) return;
-  dialog(`${stiker(x)}<h2>${aman(x.judul)}</h2><p>${aman(x.ringkas)}</p><h3>Siapkan dulu</h3><ul>${(x.siapkan || []).map(s => `<li>${aman(s)}</li>`).join('')}</ul><button class="emas" data-a="buka">📋 Salin dan buka ChatGPT</button><p>Di ChatGPT: mulai chat baru, tekan lama di kolom chat, pilih Tempel, lalu kirim.</p>`
+  dialog(`${stiker(x)}<h2>${aman(x.judul)}</h2><p>${aman(x.ringkas)}</p><h3>Siapkan dulu</h3><ul>${(x.siapkan || []).map(s => `<li>${aman(s)}</li>`).join('')}</ul><button class="emas" data-a="buka">💬 Mulai di ChatGPT</button><p>Aturannya terisi sendiri di kolom chat. Tekan <b>Kirim</b>, lalu jawab pertanyaannya. Kalau kolomnya kosong, tekan lama, pilih Tempel, lalu kirim.</p>`
     + '<button class="lebar" data-a="salin">Salin saja</button><button class="lebar" data-a="lihat">👁️ Lihat isi skill</button><pre id="isi" hidden></pre>', {
     buka: () => { ingat('terakhir-gpt', [id, ...(ingat('terakhir-gpt') || []).filter(y => y !== id)].slice(0, 3)); tutup(); S.bukaGpt(id); gambarSkill(); },
     salin: () => S.salinGpt(id), lihat: () => { $('isi').textContent = x.teks; $('isi').hidden = !$('isi').hidden; }

@@ -54,6 +54,8 @@ public class MainActivity extends Activity {
     static final String MUSE = "https://muse.ai/";
     private static final String FLOW = "https://labs.google/fx/tools/flow", CHROME = "com.android.chrome";
     private static final String CHATGPT = "https://chatgpt.com/";
+    /** Alamat lebih panjang dari ini sering ditolak server, jadi teksnya cukup ditempel. Sama dengan BATAS_ALAMAT di alat/buat-gpt.py. */
+    private static final int BATAS_ALAMAT = 7900;
     private static final String HALAMAN = "https://appassets.androidplatform.net/assets/index.html";
     private static final int DASAR = 0xFF0E0B07, TULISAN = 0xFFFBF8F4, EMAS = 0xFFE9AE3C, KARTU = 0xFF221A0F, GARIS = 0xFF7A5C26, GELAP = 0xFF231602;
     /** Situs yang dibuka di dalam aplikasi. Selain ini dibuka di browser. */
@@ -226,11 +228,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void bukaFlow(String id, String email) { runOnUiThread(() -> bukaChrome(Uri.parse(FLOW).buildUpon().appendQueryParameter("authuser", email).build(), id)); }
         @JavascriptInterface public String gpt() { return Konten.baca(MainActivity.this, "gpt.json"); }
         @JavascriptInterface public void salinGpt(String skill) { runOnUiThread(() -> { if (salinSkillGpt(skill)) pesan("Teks disalin."); }); }
-        /** Tanpa id: hanya membuka ChatGPT. */
+        /** Teks skill diisikan ke kolom chat lewat alamatnya, dan disalin sebagai cadangan. Menekan Kirim tetap oleh pengguna. Tanpa id: hanya membuka ChatGPT. */
         @JavascriptInterface public void bukaGpt(String skill) {
             runOnUiThread(() -> {
-                if (!skill.isEmpty()) { if (!salinSkillGpt(skill)) return; pesan("Skill disalin. Tempel di ChatGPT, lalu kirim."); }
-                bukaChrome(Uri.parse(CHATGPT), "gpt");
+                String alamat = CHATGPT;
+                if (!skill.isEmpty()) {
+                    if (!salinSkillGpt(skill)) return;
+                    String isi = CHATGPT + "?q=" + Uri.encode(Konten.teksGpt(MainActivity.this, skill), ":,/?");
+                    if (isi.length() <= BATAS_ALAMAT) alamat = isi;
+                    pesan(alamat.equals(isi) ? "Tekan Kirim di ChatGPT. Kalau kolomnya kosong, tekan lama lalu Tempel." : "Skill disalin. Tempel di ChatGPT, lalu kirim.");
+                }
+                bukaChrome(Uri.parse(alamat), "gpt");
             });
         }
         @JavascriptInterface public void masukGoogle() { runOnUiThread(() -> bukaChrome(Uri.parse("https://accounts.google.com/AddSession"), "masuk")); }

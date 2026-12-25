@@ -1,4 +1,4 @@
-// Pintu ChatGPT: skill tersalin utuh, lalu Chrome membuka chatgpt.com. Halamannya sengaja tidak dimuat.
+// Pintu ChatGPT: Chrome membuka chatgpt.com dengan teks skill utuh di alamatnya, dan teksnya juga tersalin. Halamannya sengaja tidak dimuat.
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {PKG, adb, sh, tidur, buka, gagal, cek, js, DAFTAR} from './bantu.mjs';
@@ -33,6 +33,19 @@ async function tempelan() {
   if (!isi) { cara = 'tombol tempel'; sh('input keyevent 279'); await tidur(2); isi = await js(DAFTAR, 't.value'); }
   await js(DAFTAR, 't.remove();1'); return {isi, info: `ketikan percobaan: ${kontrol}, cara: ${cara}`};
 }
+/** Alamat tab yang benar-benar diterima Chrome, lewat alat pengembangnya. */
+async function tabChrome() {
+  let info = '';
+  for (let i = 0; i < 10; i++) {
+    try {
+      adb('forward', 'tcp:9444', 'localabstract:chrome_devtools_remote');
+      const tab = (await (await fetch('http://127.0.0.1:9444/json')).json()).map(x => x.url); info = tab.map(x => x.slice(0, 60)).join(' | ');
+      const u = tab.find(x => x.startsWith('https://chatgpt.com/?q=')); if (u) return {u, info};
+    } catch (e) { info = String(e).slice(0, 200); }
+    await tidur(1);
+  }
+  return {u: '', info};
+}
 for (const id of ['sugi-horor', 'sugi-model-baju']) {
   await js(DAFTAR, `detailGpt("${id}");1`); await tidur(1); if (id === 'sugi-horor') potret('gptskill');
   await js(DAFTAR, 'document.querySelector("[data-a=buka]").click();1'); await tidur(5);
@@ -40,6 +53,8 @@ for (const id of ['sugi-horor', 'sugi-model-baju']) {
   if (adaChrome) {
     cek(`${id}: Chrome tampil`, d.includes('com.android.chrome'), d.slice(0, 120));
     cek(`${id}: alamat ChatGPT`, niat.some(x => x.includes('chatgpt.com')), niat.join(' ').slice(0, 200));
+    const {u, info} = await tabChrome(), q = u && new URL(u).searchParams.get('q'), harus = G.find(x => x.id === id).teks;
+    cek(`${id}: teks terisi utuh lewat alamat`, q === harus, `${(q || '').length} dari ${harus.length} huruf, alamat ${u.length} huruf, tab: ${info}`);
   } else cek(`${id}: tanpa Chrome tetap di aplikasi`, d.includes(PKG));
   buka(); await tidur(2);
   cek(`${id}: kembali ke daftar skill`, depan().includes(PKG) && await js(DAFTAR, 'layar+gpt') === 'skilltrue');
