@@ -1,7 +1,7 @@
 // Pintu ChatGPT: Chrome membuka chatgpt.com dengan teks skill utuh di alamatnya, dan teksnya juga tersalin. Halamannya sengaja tidak dimuat.
 import {execFileSync} from 'node:child_process';
 import {mkdtempSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
-import {homedir, tmpdir} from 'node:os';
+import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {PKG, adb, sh, tidur, buka, gagal, cek, js, DAFTAR} from './bantu.mjs';
 const potret = n => {
@@ -75,7 +75,9 @@ for (const [id, singkat] of [['sugi-horor', ''], ['sugi-model-baju', ''], ['sugi
   writeFileSync(`${d}/m.xml`, '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.openai.chatgpt" android:versionCode="1" android:versionName="1"><uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/><application android:hasCode="false"><activity android:name="android.app.Activity" android:exported="true"><intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="https" android:host="chatgpt.com"/></intent-filter></activity></application></manifest>');
   execFileSync(alat('aapt2'), ['link', '-o', `${d}/a.apk`, '-I', `${sdk}/platforms/${pf}/android.jar`, '--manifest', `${d}/m.xml`]);
   execFileSync(alat('zipalign'), ['-f', '4', `${d}/a.apk`, `${d}/b.apk`]);
-  execFileSync(alat('apksigner'), ['sign', '--ks', `${homedir()}/.android/debug.keystore`, '--ks-pass', 'pass:android', `${d}/b.apk`]);
+  // Kunci sekali pakai untuk aplikasi tiruan, hilang bersama mesin ujinya. Tidak ada hubungannya dengan kunci Sugi Paralel.
+  execFileSync('keytool', ['-genkeypair', '-keystore', `${d}/k`, '-storepass', 'android', '-alias', 'tiru', '-keyalg', 'RSA', '-dname', 'CN=uji']);
+  execFileSync(alat('apksigner'), ['sign', '--ks', `${d}/k`, '--ks-pass', 'pass:android', `${d}/b.apk`]);
   adb('install', `${d}/b.apk`);
 }
 const mulai = async id => { await js(DAFTAR, `detailGpt("${id}");1`); await tidur(1); await js(DAFTAR, 'document.querySelector("[data-a=buka]").click();1'); await tidur(4); };
