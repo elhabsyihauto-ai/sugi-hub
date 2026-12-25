@@ -33,6 +33,8 @@ function segar() { muat(); gambarPintu(); gambarAwal(); gambarFlow(); if (layar 
 function gambarPintu() {
   const n = l => l.length + ' akun', k = KB.length && ingat('kabar-dibaca') !== KB[0].id ? '📣 Kabar baru' : '📣 Kabar';
   $('nMuse').textContent = n(D.akun); $('nFlow').textContent = n(F); $('nGpt').textContent = G.length + ' skill';
+  $('versi').textContent = D.versi ? ' · v' + D.versi : '';
+  $('versiBaru').hidden = !(D.terbaru > D.nomor); $('versiBaru').textContent = `🔔 Versi baru v1.0.${D.terbaru} tersedia`;
   document.querySelectorAll('[data-kabar]').forEach(b => { b.textContent = k; });
 }
 /** Email disamarkan di layar supaya aman saat pengguna membagikan tangkapan layar. */
@@ -135,6 +137,11 @@ function menuFlow(id) {
     hapus: () => dialog(`<h2>Hapus ${aman(a.nama)}?</h2><p>Hanya hilang dari daftar ini. Akun Google dan login di Chrome tidak berubah.</p>` + baris('ya', 'Ya, hapus dari daftar', '', 'x'), {ya: () => { simpanFlow(F.filter(x => x.id !== id)); tutup(); }})
   });
 }
+$('versiBaru').onclick = () => {
+  const v = 'v1.0.' + Number(D.terbaru);
+  dialog(`<h2>Versi baru ${v}</h2><p>Versi di HP ini: v${aman(D.versi)}</p><ol><li>Ketuk <b>Unduh</b>, lalu tunggu sampai selesai.</li><li>Buka file yang terunduh, lalu pilih <b>Pasang</b> atau <b>Update</b>.</li></ol><p><b>Jangan hapus aplikasi lama.</b> Dengan begitu akun dan login tetap ada.</p><button class="emas" data-a="unduh">⬇️ Unduh ${v}</button>`,
+    {unduh: () => { tutup(); S.tautan(`https://github.com/elhabsyihauto-ai/sugi-hub/releases/download/${v}/SugiParalel-${v}.apk`); }});
+};
 $('pintuMuse').onclick = keAwal;
 $('pintuGpt').onclick = () => bukaSkill('', true);
 $('keGpt').onclick = () => S.bukaGpt('', false, lewatApp());

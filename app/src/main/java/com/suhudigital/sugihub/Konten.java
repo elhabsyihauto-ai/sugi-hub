@@ -55,6 +55,24 @@ final class Konten {
         }
     }
 
+    /** Nomor rilis resmi terbaru (18 untuk v1.0.18), atau 0 bila tidak diketahui. GitHub mengalihkan releases/latest ke tag terbarunya, jadi tidak ada berkas yang perlu diperbarui tiap rilis. */
+    static int rilisTerbaru() {
+        HttpURLConnection h = null;
+        try {
+            h = (HttpURLConnection) new URL("https://github.com/elhabsyihauto-ai/sugi-hub/releases/latest").openConnection();
+            h.setInstanceFollowRedirects(false);
+            h.setRequestMethod("HEAD");
+            h.setConnectTimeout(12000);
+            h.setReadTimeout(12000);
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("/tag/v1\\.0\\.(\\d{1,6})$").matcher(String.valueOf(h.getHeaderField("Location")));
+            return m.find() ? Integer.parseInt(m.group(1)) : 0;
+        } catch (Exception e) {
+            return 0;
+        } finally {
+            if (h != null) h.disconnect();
+        }
+    }
+
     static boolean sah(String nama, String t) {
         try {
             JSONObject o = new JSONObject(t);

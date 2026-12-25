@@ -22,6 +22,7 @@ Pemilik proyek pemula dan bekerja dari HP. Jawab dalam bahasa Indonesia sederhan
 - Hanya akun yang sedang dipakai yang hidup (`lepasLain`), untuk hemat baterai dan memori. Halaman terakhirnya diingat di `jejak` dan dibuka lagi saat kembali. Penjaganya `alat/uji-hemat.mjs`.
 - Login akun yang terbuka disimpan ke HP tiap 2 detik (`simpanBerkala`). Penjaganya `alat/uji-simpan.mjs`.
 - Mikrofon: hanya audio, hanya `https://muse.ai`, hanya akun yang sedang terbuka (`mintaMikrofon`). Rekaman dihentikan saat pindah akun atau aplikasi ditinggal.
+- Nomor versi tampil di halaman awal. Tombol "Versi baru" muncul bila nomor rilis terbaru di GitHub (`releases/latest`, `Konten.rilisTerbaru`) lebih besar dari versi terpasang; pengguna mengunduh dan memasang sendiri. Karena itu nama tag `v1.0.N` dan berkas `SugiParalel-v1.0.N.apk` jangan diubah.
 - Sebelum merilis perubahan di `app/`: unggah dengan `[skip ci]`, jalankan workflow "Uji di Android virtual", baru jalankan "Rakit APK".
 
 - Induk tema Android harus tetap `Light`: WebView Muse mengikuti terang/gelapnya.

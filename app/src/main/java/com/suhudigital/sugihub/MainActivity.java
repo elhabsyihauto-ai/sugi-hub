@@ -172,7 +172,11 @@ public class MainActivity extends Activity {
             boolean k = Konten.perbarui(c, "katalog.json");
             boolean b = Konten.perbarui(c, "kabar.json");
             boolean g = Konten.perbarui(c, "gpt.json");
-            if (k || b || g) runOnUiThread(() -> { if (!isDestroyed()) js("muatUlangKonten()"); });
+            int r = Konten.rilisTerbaru();
+            android.content.SharedPreferences p = getSharedPreferences("rilis", MODE_PRIVATE);
+            boolean v = r > 0 && r != p.getInt("terbaru", 0);
+            if (v) p.edit().putInt("terbaru", r).apply();
+            if (k || b || g || v) runOnUiThread(() -> { if (!isDestroyed()) js("muatUlangKonten()"); });
         }).start();
     }
 
@@ -205,7 +209,8 @@ public class MainActivity extends Activity {
     private final class Jembatan {
         @JavascriptInterface public String data() {
             try {
-                return new JSONObject().put("akun", akun.json()).put("didukung", didukung).put("versi", BuildConfig.VERSION_NAME).toString();
+                return new JSONObject().put("akun", akun.json()).put("didukung", didukung).put("versi", BuildConfig.VERSION_NAME)
+                    .put("nomor", BuildConfig.VERSION_CODE).put("terbaru", getSharedPreferences("rilis", MODE_PRIVATE).getInt("terbaru", 0)).toString();
             } catch (JSONException e) { return "{}"; }
         }
         @JavascriptInterface public String katalog() { return Konten.baca(MainActivity.this, "katalog.json"); }
@@ -614,13 +619,13 @@ public class MainActivity extends Activity {
         try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (ActivityNotFoundException e) { pesan("Tidak ada aplikasi untuk membuka tautan ini."); }
     }
 
-    /** Google melarang login di dalam WebView, jadi Flow dibuka di Chrome. Tiap akun Flow memakai tab Chrome sendiri. */
     /** false bila aplikasi ChatGPT tidak terpasang atau tidak menerima alamatnya. */
     private boolean bukaAppChatGpt(Uri u) {
         try { startActivity(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(APP_CHATGPT).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true; }
         catch (ActivityNotFoundException | SecurityException e) { return false; }
     }
 
+    /** Google melarang login di dalam WebView, jadi Flow dibuka di Chrome. Tiap akun Flow memakai tab Chrome sendiri. */
     private void bukaChrome(Uri u, String tab) {
         Intent i = new Intent(Intent.ACTION_VIEW, u).setPackage(CHROME).putExtra(android.provider.Browser.EXTRA_APPLICATION_ID, getPackageName() + "." + tab);
         try { startActivity(i); } catch (ActivityNotFoundException e) { pesan("Chrome belum ada atau dinonaktifkan. Pasang Chrome, lalu login akunnya di sana."); }
