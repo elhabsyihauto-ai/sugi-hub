@@ -69,7 +69,7 @@ const stiker = x => `<div class="st w${[...new Set(K.skill.map(s => s.kategori))
 document.addEventListener('error', e => { if (e.target.matches && e.target.matches('.st img')) e.target.remove(); }, true);
 function gambarSkill() {
   const a = cariAkun(target), p = a && a.pasang || {}, semua = gpt ? G : K.skill, q = $('cari').value.trim().toLowerCase();
-  $('judulSkill').textContent = gpt ? 'ChatGPT' : 'Skill Sugi'; $('aturan').hidden = gpt; $('caraGpt').hidden = !gpt;
+  $('judulSkill').textContent = gpt ? 'ChatGPT' : 'Skill Sugi'; $('aturan').hidden = gpt; $('caraGpt').hidden = !gpt; if (gpt) gambarModeGpt();
   $('untuk').textContent = gpt ? 'Skill Sugi jadi prompt untuk Flow' : a ? 'Untuk ' + a.nama : 'Semua skill bisa dipakai di semua akun';
   $('aturan').innerHTML = `⚡ Aktifkan semua aturan Sugi<small>${a ? aman(statusAturan(a)) + '. ' : ''}Cukup sekali di tiap akun</small>`;
   const kats = ['Semua', ...new Set(semua.map(x => x.kategori))];
@@ -137,7 +137,9 @@ function menuFlow(id) {
 }
 $('pintuMuse').onclick = keAwal;
 $('pintuGpt').onclick = () => bukaSkill('', true);
-$('keGpt').onclick = () => S.bukaGpt('');
+$('keGpt').onclick = () => S.bukaGpt('', false);
+$('pasangPlugin').onclick = panduanPlugin;
+$('modeGpt').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) pakaiPlugin(b.dataset.m === '1'); });
 $('gptKeFlow').onclick = () => { pindah('flow'); segar(); };
 $('pintuFlow').onclick = () => { pindah('flow'); segar(); };
 $('tambahFlow').onclick = () => isianFlow();
@@ -162,12 +164,26 @@ function detail(id) {
   });
 }
 /** Skill untuk ChatGPT: ChatGPT dibuka di Chrome dengan teks sudah terisi, dan teksnya juga disalin. Mengirim tetap dilakukan pengguna. */
+/** true bila pengguna memilih "Pakai plugin": kartu cukup mengirim kalimat pendek. */
+const plugin = () => ingat('plugin-gpt') === true;
+function gambarModeGpt() {
+  const p = plugin();
+  document.querySelectorAll('#modeGpt button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.m === '1') === p));
+  $('ketGpt').textContent = p ? 'Yang terkirim hanya satu kalimat pendek. Plugin Sugi Studio harus sudah terpasang di akun ChatGPT kamu.' : 'Yang terkirim aturan lengkap. Bisa langsung dipakai tanpa memasang apa pun.';
+}
+function pakaiPlugin(p) { ingat('plugin-gpt', p); gambarModeGpt(); ukurFokus(); }
+function panduanPlugin() {
+  dialog(`<h2>Pasang plugin Sugi Studio</h2><p>Cukup sekali untuk tiap akun ChatGPT. Akun gratis juga bisa.</p><ol><li>Simpan file <b>sugi-studio-plugin.zip</b> dari admin ke HP. Jangan diekstrak.</li><li>Ketuk <b>Buka halaman Plugins</b> di bawah. Login dulu kalau diminta.</li><li>Di Chrome, tekan titik tiga <b>⋮</b>, lalu centang <b>Situs desktop</b>. Tanpa ini, tempat mengunggahnya tidak muncul.</li><li>Tekan <b>Add</b> sampai muncul jendela <b>New Plugin</b>.</li><li>Tekan <b>Choose file</b>, pilih file ZIP tadi, lalu tekan <b>Add plugin</b>.</li><li>Tekan <b>Connect</b> di halaman Sugi Studio.</li><li>Matikan lagi <b>Situs desktop</b>, lalu kembali ke sini.</li></ol><button class="emas" data-a="buka">Buka halaman Plugins</button><button class="lebar" data-a="sudah">✅ Sudah terpasang, pakai plugin</button><p>Tidak perlu membayar Upgrade. Kalau belum berhasil, semua skill tetap bisa dipakai dengan pilihan <b>Tanpa plugin</b>.</p>`,
+    {buka: () => S.pluginGpt(), sudah: () => { pakaiPlugin(true); tutup(); }});
+}
 function detailGpt(id) {
-  const x = G.find(s => s.id === id); if (!x) return;
-  dialog(`${stiker(x)}<h2>${aman(x.judul)}</h2><p>${aman(x.ringkas)}</p><h3>Siapkan dulu</h3><ul>${(x.siapkan || []).map(s => `<li>${aman(s)}</li>`).join('')}</ul><button class="emas" data-a="buka">💬 Mulai di ChatGPT</button><p>Aturannya terisi sendiri di kolom chat. Tekan <b>Kirim</b>, lalu jawab pertanyaannya. Kalau kolomnya kosong, tekan lama, pilih Tempel, lalu kirim.</p>`
+  const x = G.find(s => s.id === id), p = plugin(); if (!x) return;
+  const buka = singkat => { ingat('terakhir-gpt', [id, ...(ingat('terakhir-gpt') || []).filter(y => y !== id)].slice(0, 3)); tutup(); S.bukaGpt(id, singkat); gambarSkill(); };
+  dialog(`${stiker(x)}<h2>${aman(x.judul)}</h2><p>${aman(x.ringkas)}</p><h3>Siapkan dulu</h3><ul>${(x.siapkan || []).map(s => `<li>${aman(s)}</li>`).join('')}</ul><button class="emas" data-a="buka">💬 Mulai di ChatGPT</button><p>${p ? 'Kalimat pendeknya' : 'Aturannya'} terisi sendiri di kolom chat. Tekan <b>Kirim</b>, lalu jawab pertanyaannya. Kalau kolomnya kosong, tekan lama, pilih Tempel, lalu kirim.</p>`
+    + (p ? '<h3>Sugi tidak menyapa "Kak"?</h3><p>Berarti pluginnya belum terpanggil. Ulangi, atau kirim aturan lengkapnya.</p><button class="lebar" data-a="lengkap">Mulai dengan aturan lengkap</button>' : '')
     + '<button class="lebar" data-a="salin">Salin saja</button><button class="lebar" data-a="lihat">👁️ Lihat isi skill</button><pre id="isi" hidden></pre>', {
-    buka: () => { ingat('terakhir-gpt', [id, ...(ingat('terakhir-gpt') || []).filter(y => y !== id)].slice(0, 3)); tutup(); S.bukaGpt(id); gambarSkill(); },
-    salin: () => S.salinGpt(id), lihat: () => { $('isi').textContent = x.teks; $('isi').hidden = !$('isi').hidden; }
+    buka: () => buka(p), lengkap: () => buka(false),
+    salin: () => S.salinGpt(id, p), lihat: () => { $('isi').textContent = x.teks; $('isi').hidden = !$('isi').hidden; }
   });
 }
 function detailAturan() {

@@ -227,20 +227,24 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void simpanFlow(String daftar) { getSharedPreferences("flow", MODE_PRIVATE).edit().putString("daftar", daftar).apply(); }
         @JavascriptInterface public void bukaFlow(String id, String email) { runOnUiThread(() -> bukaChrome(Uri.parse(FLOW).buildUpon().appendQueryParameter("authuser", email).build(), id)); }
         @JavascriptInterface public String gpt() { return Konten.baca(MainActivity.this, "gpt.json"); }
-        @JavascriptInterface public void salinGpt(String skill) { runOnUiThread(() -> { if (salinSkillGpt(skill)) pesan("Teks disalin."); }); }
+        /** singkat = kalimat pendek untuk pengguna yang sudah memasang plugin Sugi Studio di ChatGPT; selain itu aturan lengkap. */
+        @JavascriptInterface public void salinGpt(String skill, boolean singkat) { runOnUiThread(() -> { if (salinSkillGpt(skill, singkat) != null) pesan("Teks disalin."); }); }
         /** Teks skill diisikan ke kolom chat lewat alamatnya, dan disalin sebagai cadangan. Menekan Kirim tetap oleh pengguna. Tanpa id: hanya membuka ChatGPT. */
-        @JavascriptInterface public void bukaGpt(String skill) {
+        @JavascriptInterface public void bukaGpt(String skill, boolean singkat) {
             runOnUiThread(() -> {
                 String alamat = CHATGPT;
                 if (!skill.isEmpty()) {
-                    if (!salinSkillGpt(skill)) return;
-                    String isi = CHATGPT + "?q=" + Uri.encode(Konten.teksGpt(MainActivity.this, skill), ":,/?");
+                    String teks = salinSkillGpt(skill, singkat);
+                    if (teks == null) return;
+                    String isi = CHATGPT + "?q=" + Uri.encode(teks, ":,/?");
                     if (isi.length() <= BATAS_ALAMAT) alamat = isi;
                     pesan(alamat.equals(isi) ? "Tekan Kirim di ChatGPT. Kalau kolomnya kosong, tekan lama lalu Tempel." : "Skill disalin. Tempel di ChatGPT, lalu kirim.");
                 }
                 bukaChrome(Uri.parse(alamat), "gpt");
             });
         }
+        /** Halaman plugin ChatGPT, tempat pengguna mengunggah plugin Sugi Studio sendiri. */
+        @JavascriptInterface public void pluginGpt() { runOnUiThread(() -> bukaChrome(Uri.parse(CHATGPT + "plugins"), "gpt")); }
         @JavascriptInterface public void masukGoogle() { runOnUiThread(() -> bukaChrome(Uri.parse("https://accounts.google.com/AddSession"), "masuk")); }
         private String potong(String t, int n) { t = t.trim(); return t.length() > n ? t.substring(0, n) : t; }
         private void segar() { runOnUiThread(() -> { js("segar()"); gambarTab(); }); }
@@ -646,10 +650,13 @@ public class MainActivity extends Activity {
         pemilihBerkas = null;
     }
 
-    private boolean salinSkillGpt(String id) {
+    /** Menyalin teks skill ChatGPT lalu mengembalikannya, atau null bila tidak ada. Baris pertama tiap teks selalu "Mulai skill N: judul". */
+    private String salinSkillGpt(String id, boolean singkat) {
         String t = Konten.teksGpt(this, id);
-        if (t != null) salinTeks(t);
-        return t != null;
+        if (t == null) return null;
+        if (singkat) t = "Sugi Studio, m" + t.split("\n", 2)[0].trim().substring(1);
+        salinTeks(t);
+        return t;
     }
 
     private void salinTeks(String t) {

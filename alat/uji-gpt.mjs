@@ -34,34 +34,40 @@ async function tempelan() {
   await js(DAFTAR, 't.remove();1'); return {isi, info: `ketikan percobaan: ${kontrol}, cara: ${cara}`};
 }
 /** Alamat tab yang benar-benar diterima Chrome, lewat alat pengembangnya. */
-async function tabChrome() {
+async function tabChrome(awal = 'https://chatgpt.com/?q=') {
   let info = '';
   for (let i = 0; i < 10; i++) {
     try {
       adb('forward', 'tcp:9444', 'localabstract:chrome_devtools_remote');
       const tab = (await (await fetch('http://127.0.0.1:9444/json')).json()).map(x => x.url); info = tab.map(x => x.slice(0, 60)).join(' | ');
-      const u = tab.find(x => x.startsWith('https://chatgpt.com/?q=')); if (u) return {u, info};
+      const u = tab.find(x => x.startsWith(awal)); if (u) return {u, info};
     } catch (e) { info = String(e).slice(0, 200); }
     await tidur(1);
   }
   return {u: '', info};
 }
-for (const id of ['sugi-horor', 'sugi-model-baju']) {
+cek('awalnya tanpa plugin', await js(DAFTAR, 'String(plugin())') === 'false');
+await js(DAFTAR, '$("pasangPlugin").click();1'); await tidur(1); potret('gptplugin');
+await js(DAFTAR, 'document.querySelector("[data-a=buka]").click();1'); await tidur(5);
+if (adaChrome) { const {u, info} = await tabChrome('https://chatgpt.com/plugins'); cek('halaman Plugins terbuka di Chrome', u && depan().includes('com.android.chrome'), info); }
+buka(); await tidur(2); await js(DAFTAR, 'if($("dlg").open)$("dlg").close();1');
+for (const [id, singkat] of [['sugi-horor', ''], ['sugi-model-baju', ''], ['sugi-model-baju', 'Sugi Studio, mulai skill 3: Model memakai baju'], ['sugi-horor', 'Sugi Studio, mulai skill 8: Cerita horor']]) {
+  if (singkat) { await js(DAFTAR, 'document.querySelector("#modeGpt [data-m=\\"1\\"]").click();1'); cek('mode plugin tersimpan', await js(DAFTAR, 'String(plugin())') === 'true'); }
   await js(DAFTAR, `detailGpt("${id}");1`); await tidur(1); if (id === 'sugi-horor') potret('gptskill');
   await js(DAFTAR, 'document.querySelector("[data-a=buka]").click();1'); await tidur(5);
   const d = depan(), niat = sh('dumpsys activity activities').match(/dat=https\S+/g) || [];
   if (adaChrome) {
     cek(`${id}: Chrome tampil`, d.includes('com.android.chrome'), d.slice(0, 120));
     cek(`${id}: alamat ChatGPT`, niat.some(x => x.includes('chatgpt.com')), niat.join(' ').slice(0, 200));
-    const {u, info} = await tabChrome(), q = u && new URL(u).searchParams.get('q'), harus = G.find(x => x.id === id).teks;
+    const {u, info} = await tabChrome(), q = u && new URL(u).searchParams.get('q'), harus = singkat || G.find(x => x.id === id).teks;
     cek(`${id}: teks terisi utuh lewat alamat`, q === harus, `${(q || '').length} dari ${harus.length} huruf, alamat ${u.length} huruf, tab: ${info}`);
   } else cek(`${id}: tanpa Chrome tetap di aplikasi`, d.includes(PKG));
   buka(); await tidur(2);
   cek(`${id}: kembali ke daftar skill`, depan().includes(PKG) && await js(DAFTAR, 'layar+gpt') === 'skilltrue');
-  const {isi, info} = await tempelan(), asli = G.find(x => x.id === id).teks;
+  const {isi, info} = await tempelan(), asli = singkat || G.find(x => x.id === id).teks;
   cek(`${id}: teks tersalin utuh`, isi === asli, `${(isi || '').length} dari ${asli.length} huruf, ${info}`);
 }
-cek('masuk ke Terakhir dipakai', await js(DAFTAR, 'JSON.stringify(ingat("terakhir-gpt"))') === '["sugi-model-baju","sugi-horor"]');
+cek('masuk ke Terakhir dipakai', await js(DAFTAR, 'JSON.stringify(ingat("terakhir-gpt"))') === '["sugi-horor","sugi-model-baju"]');
 await js(DAFTAR, '$("gptKeFlow").click();1'); cek('tombol ke Google Flow', await js(DAFTAR, 'layar') === 'flow');
 await js(DAFTAR, 'kembali();keAwal();bukaSkill("");1');
 cek('skill Muse tidak berubah', await js(DAFTAR, 'gpt+" "+document.querySelectorAll("#daftar .k").length+" "+$("aturan").hidden+" "+$("caraGpt").hidden') === 'false 35 false true');
