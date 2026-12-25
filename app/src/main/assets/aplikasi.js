@@ -137,9 +137,10 @@ function menuFlow(id) {
 }
 $('pintuMuse').onclick = keAwal;
 $('pintuGpt').onclick = () => bukaSkill('', true);
-$('keGpt').onclick = () => S.bukaGpt('', false);
+$('keGpt').onclick = () => S.bukaGpt('', false, lewatApp());
 $('pasangPlugin').onclick = panduanPlugin;
 $('modeGpt').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) pakaiPlugin(b.dataset.m === '1'); });
+$('bukaDi').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (b) { ingat('gpt-chrome', b.dataset.b === '0'); gambarModeGpt(); ukurFokus(); } });
 $('gptKeFlow').onclick = () => { pindah('flow'); segar(); };
 $('pintuFlow').onclick = () => { pindah('flow'); segar(); };
 $('tambahFlow').onclick = () => isianFlow();
@@ -166,10 +167,15 @@ function detail(id) {
 /** Skill untuk ChatGPT: ChatGPT dibuka di Chrome dengan teks sudah terisi, dan teksnya juga disalin. Mengirim tetap dilakukan pengguna. */
 /** true bila pengguna memilih "Pakai plugin": kartu cukup mengirim kalimat pendek. */
 const plugin = () => ingat('plugin-gpt') === true;
+/** Kalimat pendek dibuka di aplikasi ChatGPT, kecuali pengguna memilih Chrome. Aturan lengkap selalu lewat Chrome: teks sepanjang itu belum terbukti terisi utuh di aplikasinya. */
+const lewatApp = () => plugin() && ingat('gpt-chrome') !== true;
 function gambarModeGpt() {
   const p = plugin();
   document.querySelectorAll('#modeGpt button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.m === '1') === p));
-  $('ketGpt').textContent = p ? 'Yang terkirim hanya satu kalimat pendek. Plugin Sugi Studio harus sudah terpasang di akun ChatGPT kamu.' : 'Yang terkirim aturan lengkap. Bisa langsung dipakai tanpa memasang apa pun.';
+  $('ketGpt').textContent = p ? 'Yang terkirim hanya satu kalimat pendek. Plugin Sugi Studio harus sudah terpasang di akun ChatGPT kamu.' : 'Yang terkirim aturan lengkap, dibuka di Chrome. Bisa langsung dipakai tanpa memasang apa pun.';
+  const l = lewatApp(); $('pilihBuka').hidden = !p;
+  document.querySelectorAll('#bukaDi button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.b === '1') === l));
+  $('ketBuka').textContent = (l ? 'Akun di aplikasi ChatGPT' : 'Akun ChatGPT di Chrome') + ' harus sama dengan akun tempat plugin dipasang.' + (l ? ' Kalau aplikasinya belum ada, otomatis dibuka di Chrome.' : '');
 }
 function pakaiPlugin(p) { ingat('plugin-gpt', p); gambarModeGpt(); ukurFokus(); }
 function panduanPlugin() {
@@ -178,9 +184,9 @@ function panduanPlugin() {
 }
 function detailGpt(id) {
   const x = G.find(s => s.id === id), p = plugin(); if (!x) return;
-  const buka = singkat => { ingat('terakhir-gpt', [id, ...(ingat('terakhir-gpt') || []).filter(y => y !== id)].slice(0, 3)); tutup(); S.bukaGpt(id, singkat); gambarSkill(); };
+  const buka = singkat => { ingat('terakhir-gpt', [id, ...(ingat('terakhir-gpt') || []).filter(y => y !== id)].slice(0, 3)); tutup(); S.bukaGpt(id, singkat, singkat && lewatApp()); gambarSkill(); };
   dialog(`${stiker(x)}<h2>${aman(x.judul)}</h2><p>${aman(x.ringkas)}</p><h3>Siapkan dulu</h3><ul>${(x.siapkan || []).map(s => `<li>${aman(s)}</li>`).join('')}</ul><button class="emas" data-a="buka">💬 Mulai di ChatGPT</button><p>${p ? 'Kalimat pendeknya' : 'Aturannya'} terisi sendiri di kolom chat. Tekan <b>Kirim</b>, lalu jawab pertanyaannya. Kalau kolomnya kosong, tekan lama, pilih Tempel, lalu kirim.</p>`
-    + (p ? '<h3>Sugi tidak menyapa "Kak"?</h3><p>Berarti pluginnya belum terpanggil. Ulangi, atau kirim aturan lengkapnya.</p><button class="lebar" data-a="lengkap">Mulai dengan aturan lengkap</button>' : '')
+    + (p ? '<h3>Sugi tidak menyapa "Kak"?</h3><p>Biasanya karena akun ChatGPT-nya berbeda dengan akun tempat plugin dipasang. Periksa akunnya lalu ulangi, atau kirim aturan lengkapnya.</p><button class="lebar" data-a="lengkap">Mulai dengan aturan lengkap</button>' : '')
     + '<button class="lebar" data-a="salin">Salin saja</button><button class="lebar" data-a="lihat">👁️ Lihat isi skill</button><pre id="isi" hidden></pre>', {
     buka: () => buka(p), lengkap: () => buka(false),
     salin: () => S.salinGpt(id, p), lihat: () => { $('isi').textContent = x.teks; $('isi').hidden = !$('isi').hidden; }

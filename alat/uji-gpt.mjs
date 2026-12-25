@@ -1,6 +1,8 @@
 // Pintu ChatGPT: Chrome membuka chatgpt.com dengan teks skill utuh di alamatnya, dan teksnya juga tersalin. Halamannya sengaja tidak dimuat.
 import {execFileSync} from 'node:child_process';
-import {readFileSync} from 'node:fs';
+import {mkdtempSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
+import {homedir, tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {PKG, adb, sh, tidur, buka, gagal, cek, js, DAFTAR} from './bantu.mjs';
 const potret = n => {
   const png = execFileSync('adb', ['exec-out', 'screencap', '-p'], {maxBuffer: 5e7});
@@ -66,6 +68,27 @@ for (const [id, singkat] of [['sugi-horor', ''], ['sugi-model-baju', ''], ['sugi
   cek(`${id}: kembali ke daftar skill`, depan().includes(PKG) && await js(DAFTAR, 'layar+gpt') === 'skilltrue');
   const {isi, info} = await tempelan(), asli = singkat || G.find(x => x.id === id).teks;
   cek(`${id}: teks tersalin utuh`, isi === asli, `${(isi || '').length} dari ${asli.length} huruf, ${info}`);
+}
+// Aplikasi ChatGPT tiruan: hanya layar kosong yang menerima alamat chatgpt.com. Sebelum ini terpasang, mode plugin di atas sudah membuktikan jatuhnya ke Chrome.
+{
+  const d = mkdtempSync(join(tmpdir(), 'tiru-')), sdk = process.env.ANDROID_HOME, bt = readdirSync(`${sdk}/build-tools`).sort().pop(), alat = n => `${sdk}/build-tools/${bt}/${n}`, pf = readdirSync(`${sdk}/platforms`).filter(x => /^android-\d+$/.test(x)).sort().pop();
+  writeFileSync(`${d}/m.xml`, '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.openai.chatgpt" android:versionCode="1" android:versionName="1"><uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/><application android:hasCode="false"><activity android:name="android.app.Activity" android:exported="true"><intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="https" android:host="chatgpt.com"/></intent-filter></activity></application></manifest>');
+  execFileSync(alat('aapt2'), ['link', '-o', `${d}/a.apk`, '-I', `${sdk}/platforms/${pf}/android.jar`, '--manifest', `${d}/m.xml`]);
+  execFileSync(alat('zipalign'), ['-f', '4', `${d}/a.apk`, `${d}/b.apk`]);
+  execFileSync(alat('apksigner'), ['sign', '--ks', `${homedir()}/.android/debug.keystore`, '--ks-pass', 'pass:android', `${d}/b.apk`]);
+  adb('install', `${d}/b.apk`);
+}
+const mulai = async id => { await js(DAFTAR, `detailGpt("${id}");1`); await tidur(1); await js(DAFTAR, 'document.querySelector("[data-a=buka]").click();1'); await tidur(4); };
+potret('gptbuka'); await mulai('sugi-horor');
+cek('aplikasi ChatGPT tampil', depan().includes('com.openai.chatgpt'), depan().slice(0, 120));
+const kirim = (sh('dumpsys activity activities').match(/dat=https:\/\/chatgpt\.com\S*/g) || []).join(' ');
+cek('aplikasi menerima kalimat pendek', kirim.includes('?q=Sugi%20Studio,%20mulai%20skill%208:%20Cerita%20horor'), kirim.slice(0, 300));
+buka(); await tidur(2); cek('kembali dari aplikasi ChatGPT', depan().includes(PKG));
+if (adaChrome) {
+  await js(DAFTAR, 'document.querySelector("#bukaDi [data-b=\\"0\\"]").click();1'); await mulai('sugi-horor');
+  cek('pilihan Chrome dihormati', depan().includes('com.android.chrome'), depan().slice(0, 120)); buka(); await tidur(2);
+  await js(DAFTAR, 'document.querySelector("#bukaDi [data-b=\\"1\\"]").click();document.querySelector("#modeGpt [data-m=\\"0\\"]").click();1'); await mulai('sugi-horor');
+  cek('aturan lengkap tetap di Chrome', depan().includes('com.android.chrome'), depan().slice(0, 120)); buka(); await tidur(2);
 }
 cek('masuk ke Terakhir dipakai', await js(DAFTAR, 'JSON.stringify(ingat("terakhir-gpt"))') === '["sugi-horor","sugi-model-baju"]');
 await js(DAFTAR, '$("gptKeFlow").click();1'); cek('tombol ke Google Flow', await js(DAFTAR, 'layar') === 'flow');

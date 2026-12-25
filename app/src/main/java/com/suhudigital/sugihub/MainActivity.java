@@ -53,7 +53,7 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
     static final String MUSE = "https://muse.ai/";
     private static final String FLOW = "https://labs.google/fx/tools/flow", CHROME = "com.android.chrome";
-    private static final String CHATGPT = "https://chatgpt.com/";
+    private static final String CHATGPT = "https://chatgpt.com/", APP_CHATGPT = "com.openai.chatgpt";
     /** Alamat lebih panjang dari ini sering ditolak server, jadi teksnya cukup ditempel. Sama dengan BATAS_ALAMAT di alat/buat-gpt.py. */
     private static final int BATAS_ALAMAT = 7900;
     private static final String HALAMAN = "https://appassets.androidplatform.net/assets/index.html";
@@ -229,8 +229,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String gpt() { return Konten.baca(MainActivity.this, "gpt.json"); }
         /** singkat = kalimat pendek untuk pengguna yang sudah memasang plugin Sugi Studio di ChatGPT; selain itu aturan lengkap. */
         @JavascriptInterface public void salinGpt(String skill, boolean singkat) { runOnUiThread(() -> { if (salinSkillGpt(skill, singkat) != null) pesan("Teks disalin."); }); }
-        /** Teks skill diisikan ke kolom chat lewat alamatnya, dan disalin sebagai cadangan. Menekan Kirim tetap oleh pengguna. Tanpa id: hanya membuka ChatGPT. */
-        @JavascriptInterface public void bukaGpt(String skill, boolean singkat) {
+        /** Teks skill diisikan ke kolom chat lewat alamatnya, dan disalin sebagai cadangan. Menekan Kirim tetap oleh pengguna. Tanpa id: hanya membuka ChatGPT. app = aplikasi ChatGPT; bila tidak terpasang, dibuka di Chrome. */
+        @JavascriptInterface public void bukaGpt(String skill, boolean singkat, boolean app) {
             runOnUiThread(() -> {
                 String alamat = CHATGPT;
                 if (!skill.isEmpty()) {
@@ -240,7 +240,7 @@ public class MainActivity extends Activity {
                     if (isi.length() <= BATAS_ALAMAT) alamat = isi;
                     pesan(alamat.equals(isi) ? "Tekan Kirim di ChatGPT. Kalau kolomnya kosong, tekan lama lalu Tempel." : "Skill disalin. Tempel di ChatGPT, lalu kirim.");
                 }
-                bukaChrome(Uri.parse(alamat), "gpt");
+                if (!app || !bukaAppChatGpt(Uri.parse(alamat))) bukaChrome(Uri.parse(alamat), "gpt");
             });
         }
         /** Halaman plugin ChatGPT, tempat pengguna mengunggah plugin Sugi Studio sendiri. */
@@ -615,6 +615,12 @@ public class MainActivity extends Activity {
     }
 
     /** Google melarang login di dalam WebView, jadi Flow dibuka di Chrome. Tiap akun Flow memakai tab Chrome sendiri. */
+    /** false bila aplikasi ChatGPT tidak terpasang atau tidak menerima alamatnya. */
+    private boolean bukaAppChatGpt(Uri u) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(APP_CHATGPT).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true; }
+        catch (ActivityNotFoundException | SecurityException e) { return false; }
+    }
+
     private void bukaChrome(Uri u, String tab) {
         Intent i = new Intent(Intent.ACTION_VIEW, u).setPackage(CHROME).putExtra(android.provider.Browser.EXTRA_APPLICATION_ID, getPackageName() + "." + tab);
         try { startActivity(i); } catch (ActivityNotFoundException e) { pesan("Chrome belum ada atau dinonaktifkan. Pasang Chrome, lalu login akunnya di sana."); }
