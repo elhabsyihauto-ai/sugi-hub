@@ -6,6 +6,11 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <!-- Hanya untuk mengetahui apakah aplikasi ini terpasang supaya bisa dibuka dari halaman awal. Bukan izin. -->
+    <queries>
+        <package android:name="com.lemon.lvoverseas" />
+        <package android:name="com.anthropic.claude" />
+    </queries>
     <application
         android:label="@string/nama_aplikasi"
         android:icon="@mipmap/ikon"

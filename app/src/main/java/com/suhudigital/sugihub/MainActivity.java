@@ -53,7 +53,7 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
     static final String MUSE = "https://muse.ai/";
     private static final String FLOW = "https://labs.google/fx/tools/flow", CHROME = "com.android.chrome";
-    private static final String CHATGPT = "https://chatgpt.com/", APP_CHATGPT = "com.openai.chatgpt";
+    private static final String CHATGPT = "https://chatgpt.com/", APP_CHATGPT = "com.openai.chatgpt", EDGE = "com.microsoft.emmx", PLAY = "https://play.google.com/store/apps/details?id=";
     /** Alamat lebih panjang dari ini sering ditolak server, jadi teksnya cukup ditempel. Sama dengan BATAS_ALAMAT di alat/buat-gpt.py. */
     private static final int BATAS_ALAMAT = 7900;
     private static final String HALAMAN = "https://appassets.androidplatform.net/assets/index.html";
@@ -234,22 +234,37 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String gpt() { return Konten.baca(MainActivity.this, "gpt.json"); }
         /** singkat = kalimat pendek untuk pengguna yang sudah memasang plugin Sugi Studio di ChatGPT; selain itu aturan lengkap. */
         @JavascriptInterface public void salinGpt(String skill, boolean singkat) { runOnUiThread(() -> { if (salinSkillGpt(skill, singkat) != null) pesan("Teks disalin."); }); }
-        /** Teks skill diisikan ke kolom chat lewat alamatnya, dan disalin sebagai cadangan. Menekan Kirim tetap oleh pengguna. Tanpa id: hanya membuka ChatGPT. app = aplikasi ChatGPT; bila tidak terpasang, dibuka di Chrome. */
-        @JavascriptInterface public void bukaGpt(String skill, boolean singkat, boolean app) {
+        @JavascriptInterface public String akunGpt() { return getSharedPreferences("flow", MODE_PRIVATE).getString("gpt", ""); }
+        @JavascriptInterface public void simpanAkunGpt(String daftar) { getSharedPreferences("flow", MODE_PRIVATE).edit().putString("gpt", daftar).apply(); }
+        /**
+         * Teks skill diisikan ke kolom chat lewat alamatnya, dan disalin sebagai cadangan. Menekan Kirim tetap oleh pengguna. Tanpa id: hanya membuka ChatGPT.
+         * tempat = "app", "chrome", atau "edge": tiap tempat menyimpan login ChatGPT sendiri.
+         */
+        @JavascriptInterface public void bukaGpt(String skill, boolean singkat, String tempat) {
             runOnUiThread(() -> {
                 String alamat = CHATGPT;
+                boolean terisi = false;
                 if (!skill.isEmpty()) {
                     String teks = salinSkillGpt(skill, singkat);
                     if (teks == null) return;
                     String isi = CHATGPT + "?q=" + Uri.encode(teks, ":,/?");
-                    if (isi.length() <= BATAS_ALAMAT) alamat = isi;
-                    pesan(alamat.equals(isi) ? "Tekan Kirim di ChatGPT. Kalau kolomnya kosong, tekan lama lalu Tempel." : "Skill disalin. Tempel di ChatGPT, lalu kirim.");
+                    if (terisi = isi.length() <= BATAS_ALAMAT) alamat = isi;
                 }
-                if (!app || !bukaAppChatGpt(Uri.parse(alamat))) bukaChrome(Uri.parse(alamat), "gpt");
+                // Aturan lengkap belum terbukti terisi utuh di aplikasi ChatGPT, jadi di sana cukup ditempel.
+                boolean tempel = tempat.equals("app") && !singkat;
+                if (tempat.equals("app") && bukaDi(Uri.parse(tempel ? CHATGPT : alamat), APP_CHATGPT, null)) terisi &= !tempel;
+                else if (tempat.equals("edge")) { if (!bukaEdge(Uri.parse(alamat))) return; }
+                else bukaChrome(Uri.parse(alamat), "gpt");
+                if (!skill.isEmpty()) pesan(terisi ? "Tekan Kirim di ChatGPT. Kalau kolomnya kosong, tekan lama lalu Tempel." : "Skill disalin. Tekan lama di kolom chat, pilih Tempel, lalu kirim.");
             });
         }
-        /** Halaman plugin ChatGPT, tempat pengguna mengunggah plugin Sugi Studio sendiri. */
-        @JavascriptInterface public void pluginGpt() { runOnUiThread(() -> bukaChrome(Uri.parse(CHATGPT + "plugins"), "gpt")); }
+        /** Halaman plugin ChatGPT, tempat pengguna mengunggah plugin Sugi Studio sendiri. Aplikasi ChatGPT tidak punya halaman ini, jadi lewat Chrome. */
+        @JavascriptInterface public void pluginGpt(String tempat) {
+            runOnUiThread(() -> { Uri u = Uri.parse(CHATGPT + "plugins"); if (tempat.equals("edge")) bukaEdge(u); else bukaChrome(u, "gpt"); });
+        }
+        /** Pintu ke aplikasi lain. Aplikasinya hanya dibuka, tidak ada data yang dikirim. */
+        @JavascriptInterface public void bukaCapcut() { runOnUiThread(() -> { if (!bukaAplikasi("com.lemon.lvoverseas")) { pesan("CapCut belum terpasang."); bukaLuar(Uri.parse(PLAY + "com.lemon.lvoverseas")); } }); }
+        @JavascriptInterface public void bukaClaude() { runOnUiThread(() -> { if (!bukaAplikasi("com.anthropic.claude")) bukaLuar(Uri.parse("https://claude.ai/")); }); }
         @JavascriptInterface public void masukGoogle() { runOnUiThread(() -> bukaChrome(Uri.parse("https://accounts.google.com/AddSession"), "masuk")); }
         private String potong(String t, int n) { t = t.trim(); return t.length() > n ? t.substring(0, n) : t; }
         private void segar() { runOnUiThread(() -> { js("segar()"); gambarTab(); }); }
@@ -619,10 +634,24 @@ public class MainActivity extends Activity {
         try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (ActivityNotFoundException e) { pesan("Tidak ada aplikasi untuk membuka tautan ini."); }
     }
 
-    /** false bila aplikasi ChatGPT tidak terpasang atau tidak menerima alamatnya. */
-    private boolean bukaAppChatGpt(Uri u) {
-        try { startActivity(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(APP_CHATGPT).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true; }
-        catch (ActivityNotFoundException | SecurityException e) { return false; }
+    /** false bila aplikasi tujuannya tidak terpasang atau tidak menerima alamatnya. tab = nama tab browser yang dipakai ulang, atau null. */
+    private boolean bukaDi(Uri u, String paket, String tab) {
+        Intent i = new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(paket).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (tab != null) i.putExtra(android.provider.Browser.EXTRA_APPLICATION_ID, getPackageName() + "." + tab);
+        try { startActivity(i); return true; } catch (ActivityNotFoundException | SecurityException e) { return false; }
+    }
+
+    private boolean bukaEdge(Uri u) {
+        if (bukaDi(u, EDGE, "gpt")) return true;
+        pesan("Microsoft Edge belum terpasang. Pasang dulu, lalu login ChatGPT di sana.");
+        bukaLuar(Uri.parse(PLAY + EDGE));
+        return false;
+    }
+
+    private boolean bukaAplikasi(String paket) {
+        Intent i = getPackageManager().getLaunchIntentForPackage(paket);
+        if (i == null) return false;
+        try { startActivity(i); return true; } catch (ActivityNotFoundException | SecurityException e) { return false; }
     }
 
     /** Google melarang login di dalam WebView, jadi Flow dibuka di Chrome. Tiap akun Flow memakai tab Chrome sendiri. */
