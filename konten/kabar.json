@@ -1,6 +1,14 @@
 {
   "kabar": [
     {
+      "id": "2026-12-26-v1022",
+      "tanggal": "26 Desember 2026",
+      "judul": "Sugi Paralel v1.0.22 sudah terbit 🎉",
+      "isi": "Sekarang ada 5 pintu dalam satu aplikasi: Muse AI, Google Flow, ChatGPT sampai 3 akun, CapCut, dan Claude AI. Tersedia 35 skill untuk Muse dan 26 skill untuk ChatGPT. Aplikasi dibuka dengan kode member. Belum punya kode? Hubungi admin.",
+      "tautan": "https://github.com/elhabsyihauto-ai/sugi-hub/releases/download/v1.0.22/SugiParalel-v1.0.22.apk",
+      "tombol": "⬇️ Unduh versi terbaru"
+    },
+    {
       "id": "2026-12-22-mulai",
       "tanggal": "22 Desember 2026",
       "judul": "Selamat datang di Sugi Paralel",
