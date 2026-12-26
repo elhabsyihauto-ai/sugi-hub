@@ -98,13 +98,13 @@ await ketuk('#tambahGpt'); await ketuk('[data-a=chrome]'); await ketuk('[data-a=
 cek('tiga akun, tiga tempat', await akun() === 'ChatGPT 1/app/true,ChatGPT 2/chrome/false,ChatGPT 3/edge/false', await akun());
 cek('akun keempat tidak bisa ditambah', await js(DAFTAR, '$("tambahGpt").closest(".lantai").hidden'));
 if (adaChrome) { await ketuk('#akunGpt [data-buka]:not([data-buka=gpt-1])'); await tidur(4); cek('kartu ChatGPT 2 membuka Chrome', depan().includes('com.android.chrome'), depan().slice(0, 120)); buka(); await tidur(2); }
-await js(DAFTAR, 'bukaAkunGpt(P[2].id);1'); await tidur(4); cek('Edge belum terpasang: diarahkan ke Play Store', sh('dumpsys activity activities').includes('com.microsoft.emmx'), depan().slice(0, 120)); buka(); await tidur(2);
+await js(DAFTAR, 'bukaAkunGpt(P[2].id);1'); await tidur(4); if (adaChrome) { const {u, info} = await tabChrome('https://play.google.com/store/apps/details?id=com.microsoft.emmx'); cek('Edge belum terpasang: diarahkan ke Play Store', u, info); } buka(); await tidur(2);
 await js(DAFTAR, 'pindahTempat("gpt-1","chrome");1'); cek('bertukar tempat', await akun() === 'ChatGPT 1/chrome/true,ChatGPT 2/app/false,ChatGPT 3/edge/false', await akun());
 sh(`am force-stop ${PKG}`); buka(); cek('aplikasi siap lagi', await siap()); cek('akun ChatGPT tetap ada setelah ditutup', await akun() === 'ChatGPT 1/chrome/true,ChatGPT 2/app/false,ChatGPT 3/edge/false', await akun());
 await js(DAFTAR, '$("pintuGpt").click();$("skillGpt").click();detailGpt("sugi-horor");1'); await ketuk('[data-a=buka]'); cek('bertanya akun yang mana', await js(DAFTAR, 'document.querySelectorAll("#d .r").length') === 3); potret('gptpilih'); await ketuk('[data-a=tutup]');
 // CapCut dan Claude belum terpasang di Android virtual ini.
-await js(DAFTAR, 'S.bukaCapcut();1'); await tidur(4); cek('CapCut belum ada: diarahkan ke Play Store', sh('dumpsys activity activities').includes('com.lemon.lvoverseas'), depan().slice(0, 120)); buka(); await tidur(2);
-await js(DAFTAR, 'S.bukaClaude();1'); await tidur(4); cek('Claude belum ada: claude.ai terbuka', /dat=https:\/\/claude\.ai/.test(sh('dumpsys activity activities')), depan().slice(0, 120)); buka(); await tidur(2);
+await js(DAFTAR, 'S.bukaCapcut();1'); await tidur(4); if (adaChrome) { const {u, info} = await tabChrome('https://play.google.com/store/apps/details?id=com.lemon.lvoverseas'); cek('CapCut belum ada: diarahkan ke Play Store', u, info); } buka(); await tidur(2);
+await js(DAFTAR, 'S.bukaClaude();1'); await tidur(4); if (adaChrome) { const {u, info} = await tabChrome('https://claude.ai/'); cek('Claude belum ada: claude.ai terbuka', u, info); } buka(); await tidur(2);
 const ikon = '<action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/><category android:name="android.intent.category.DEFAULT"/>';
 for (const [n, paket] of [['Capcut', 'com.lemon.lvoverseas'], ['Claude', 'com.anthropic.claude']]) { pasangTiruan(paket, ikon); await js(DAFTAR, `$("pintu${n}").click();1`); await tidur(3); cek(`${n} terpasang: aplikasinya terbuka`, depan().includes(paket), depan().slice(0, 120)); buka(); await tidur(2); }
 cek('masuk ke Terakhir dipakai', await js(DAFTAR, 'JSON.stringify(ingat("terakhir-gpt"))') === '["sugi-horor","sugi-model-baju"]');

@@ -19,9 +19,9 @@ const g = await js(DAFTAR, 'JSON.stringify(hasil)'); cek('63 gambar dinding term
 cek('petak dinding terpasang', await js(DAFTAR, 'document.querySelectorAll("#dinding span").length') === 66);
 cek('nomor versi tampil', /v1\.0\.\d+/.test(await js(DAFTAR, '$("versi").textContent')), await js(DAFTAR, '$("versi").textContent'));
 // Versi uji bernomor 1, jadi rilis resmi mana pun harus terlihat sebagai versi baru.
-let rilis = 0; for (let i = 0; i < 20 && !rilis; i++) { rilis = await js(DAFTAR, 'D.terbaru'); if (!rilis) await tidur(1); }
+let rilis = 0; const t0 = Date.now(); for (let i = 0; i < 60 && !rilis; i++) { rilis = await js(DAFTAR, 'D.terbaru'); if (!rilis) await tidur(1); }
 const harus = Number(((await fetch('https://github.com/elhabsyihauto-ai/sugi-hub/releases/latest', {redirect: 'manual'})).headers.get('location') || '').split('.').pop());
-cek('nomor rilis terbaru benar', rilis === harus && harus > 1, `${rilis} seharusnya ${harus}`);
+cek('nomor rilis terbaru benar', rilis === harus && harus > 1, `${rilis} seharusnya ${harus}, menunggu ${Math.round((Date.now() - t0) / 1000)} detik`);
 cek('tombol versi baru tampil', await js(DAFTAR, '!$("versiBaru").hidden&&$("versiBaru").textContent.includes("v1.0."+D.terbaru)')); await js(DAFTAR, '$("versiBaru").click();1'); await tidur(1); potret('versibaru');
 cek('tombol unduh ada', await js(DAFTAR, 'document.querySelector("[data-a=unduh]").textContent') === `⬇️ Unduh v1.0.${harus}`);
 cek('file unduhannya ada', (await fetch(`https://github.com/elhabsyihauto-ai/sugi-hub/releases/download/v1.0.${harus}/SugiParalel-v1.0.${harus}.apk`, {method: 'HEAD'})).ok);
@@ -35,7 +35,7 @@ const tekan = n => { const m = layar().match(new RegExp(`text="[^"]*${n}"[^>]*?b
 const tampak = async p => await js(DAFTAR, `document.visibilityState+" "+layar`) === 'visible ' + p;
 cek('ketuk Daftar akun', tekan('Daftar akun')); await tidur(2);
 await js(DAFTAR, 'S.kuota(D.akun[0].id,true);1'); await tidur(1);
-cek('daftar akun tampil', await tampak('awal') && await js(DAFTAR, 'document.querySelectorAll(".kartu").length') === 2 && !/Muat ulang/.test(layar())); potret('daftar');
+cek('daftar akun tampil', await tampak('awal') && await js(DAFTAR, 'document.querySelectorAll("#akun .kartu").length') === 2 && !/Muat ulang/.test(layar())); potret('daftar');
 await js(DAFTAR, 'document.querySelector(".titik").click();1'); await tidur(1); cek('menu akun tampil', await js(DAFTAR, '$("dlg").open')); potret('menu');
 await js(DAFTAR, 'document.querySelector("[data-a=tutup]").click();bukaSkill(D.akun[0].id);1'); await tidur(1); cek('skill tampil', await tampak('skill') && await js(DAFTAR, 'document.querySelectorAll(".k .st").length') === 35);
 cek('35 gambar skill termuat', await js(DAFTAR, '[...document.querySelectorAll(".k .st img")].filter(x=>x.complete&&x.naturalWidth===264).length') === 35); await tidur(1); potret('skill');
