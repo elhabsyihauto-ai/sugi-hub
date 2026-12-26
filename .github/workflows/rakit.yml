@@ -4,6 +4,11 @@ on:
     branches: [main]
     paths-ignore: ['konten/**', '**.md', 'index.html', '.nojekyll', 'alat/**', '.github/workflows/uji.yml']
   workflow_dispatch:
+    inputs:
+      calon:
+        description: Calon rilis, dicoba pemilik dulu. Tombol versi baru tidak muncul di HP member.
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
@@ -39,8 +44,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           N: ${{ github.run_number }}
+          CALON: ${{ inputs.calon }}
         run: |
-          if [ "$JENIS" = resmi ]; then
+          if [ "$JENIS" = resmi ] && [ "$CALON" = true ]; then
+            gh release create "v1.0.$N" hasil/*.apk --target "$GITHUB_SHA" --prerelease --latest=false --title "Sugi Paralel v1.0.$N (calon rilis)" --notes "Sedang dicoba. Belum untuk dibagikan."
+          elif [ "$JENIS" = resmi ]; then
             gh release create "v1.0.$N" hasil/*.apk --target "$GITHUB_SHA" --title "Sugi Paralel v1.0.$N" --notes "Versi resmi untuk member."
           else
             gh release create "uji-v1.0.$N" hasil/*.apk --target "$GITHUB_SHA" --prerelease --title "Sugi Paralel UJI v1.0.$N" --notes "Hanya untuk uji coba. Jangan dibagikan ke member."
