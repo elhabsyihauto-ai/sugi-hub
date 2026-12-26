@@ -1,0 +1,49 @@
+// Notifikasi kabar: muncul saat aplikasi ditutup, tidak berulang, membuka layar Kabar, dan jadwalnya tetap ada setelah HP dinyalakan ulang.
+import {execFileSync} from 'node:child_process';
+import {PKG, adb, sh, tidur, pid, layar, buka, rumah, gagal, cek, js, DAFTAR} from './bantu.mjs';
+const potret = n => {
+  const png = execFileSync('adb', ['exec-out', 'screencap', '-p'], {maxBuffer: 5e7});
+  const b = execFileSync('python3', ['-c', 'import sys,io,base64\nfrom PIL import Image\nm=Image.open(io.BytesIO(sys.stdin.buffer.read())).convert("RGB");m.thumbnail((540,1300));o=io.BytesIO();m.save(o,"WEBP",quality=70);print(base64.b64encode(o.getvalue()).decode())'], {input: png, encoding: 'utf8'}).trim();
+  b.match(/.{1,3000}/g).forEach((p, i) => console.log(`GAMBAR ${n} ${i} ${p}`));
+};
+try { adb('uninstall', PKG); } catch { /* belum terpasang */ }
+sh('logcat -c'); adb('install', process.argv[2]);
+const siap = async () => { for (let i = 0; i < 40; i++) { if (await js(DAFTAR, 'typeof S==="object"&&document.readyState==="complete"')) return true; await tidur(1); } return false; };
+const tekan = n => { const m = layar().match(new RegExp(`text="${n}"[^>]*?bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`)); if (m) sh(`input tap ${(+m[1] + +m[3]) / 2 | 0} ${(+m[2] + +m[4]) / 2 | 0}`); return !!m; };
+const prefs = () => { try { return sh(`run-as ${PKG} cat shared_prefs/kabar.xml`); } catch { return ''; } };
+const notif = () => sh('dumpsys notification --noredact').split('NotificationRecord(').slice(1).filter(x => x.includes(`pkg=${PKG}`) && x.includes('channel=kabar'));
+const periksa = async () => { sh(`cmd jobscheduler run -f ${PKG} 7`); await tidur(10); };
+/** Menutup aplikasi tanpa memaksa, seperti saat HP membersihkan memori. */
+const matikan = async () => { rumah(); for (let i = 0; i < 20 && pid(); i++) { await tidur(1); sh(`am kill ${PKG}`); } return !pid(); };
+const samarkan = id => sh(`run-as ${PKG} sh -c "sed -i 's#name=.terakhir.>[^<]*<#name=\\"terakhir\\">${id}<#' shared_prefs/kabar.xml"`);
+
+buka(); cek('aplikasi siap', await siap());
+for (let i = 0; i < 40 && !/terakhir/.test(prefs()); i++) await tidur(1);
+const id = await js(DAFTAR, 'KB[0].id'), judul = await js(DAFTAR, 'KB[0].judul');
+cek('kabar yang ada ditandai sudah tampil', prefs().includes(id), id);
+cek('pemeriksaan terjadwal', sh(`dumpsys jobscheduler ${PKG}`).includes('Pemberitahu'));
+cek('tawaran tampil di halaman awal', await js(DAFTAR, '!$("ajakNotif").hidden')); potret('tawaran');
+await js(DAFTAR, '$("ajakNotif").click();1'); await tidur(2);
+cek('ketuk Tolak', tekan("Don(?:'|’|&apos;)t allow")); await tidur(2);
+cek('ditolak: tidak ditawarkan lagi di halaman awal', await js(DAFTAR, '$("ajakNotif").hidden'));
+await js(DAFTAR, 'keKabar("pintu");1'); cek('ditolak: tombolnya tetap ada di Kabar', await js(DAFTAR, '!$("notifKabar").hidden'));
+
+cek('aplikasi tertutup', await matikan()); samarkan('lama'); await periksa();
+cek('tanpa izin: tidak ada notifikasi', notif().length === 0); cek('tanpa izin: kabarnya belum ditandai', prefs().includes('>lama<'), prefs().slice(0, 200));
+
+buka(); await siap(); await js(DAFTAR, 'keKabar("pintu");$("notifKabar").click();1'); await tidur(2);
+cek('ketuk Izinkan', tekan('Allow')); await tidur(2);
+cek('diizinkan: tombol hilang', await js(DAFTAR, '$("notifKabar").hidden')); await tidur(5);
+cek('aplikasi tertutup lagi', await matikan()); samarkan('lama'); await periksa();
+const n = notif(); cek('notifikasi muncul saat aplikasi tertutup', n.length === 1 && n[0].includes(judul), `${n.length} notifikasi`);
+cek('kabar ditandai', prefs().includes(id));
+sh('cmd statusbar expand-notifications'); await tidur(2); potret('notifikasi'); cek('ketuk notifikasi', tekan(judul)); await tidur(3);
+cek('aplikasi siap dari notifikasi', await siap()); cek('langsung ke layar Kabar', await js(DAFTAR, 'layar') === 'kabar'); potret('kabar');
+cek('notifikasi hilang setelah dibaca', notif().length === 0);
+cek('kembali ke halaman awal', await js(DAFTAR, 'kembali();layar') === 'pintu');
+await matikan(); await periksa(); cek('kabar yang sama tidak diberitahukan lagi', notif().length === 0);
+
+rumah(); await tidur(2); adb('reboot'); await tidur(5); adb('wait-for-device'); for (let i = 0; i < 90; i++) { try { if (sh('getprop sys.boot_completed') === '1') break; } catch { /* belum */ } await tidur(2); } await tidur(10);
+cek('jadwal tetap ada setelah HP dinyalakan ulang', sh(`dumpsys jobscheduler ${PKG}`).includes('Pemberitahu'));
+cek('tidak ada crash', !sh('logcat -d -b crash || true').includes(`Process: ${PKG}`));
+process.exitCode = gagal ? 1 : 0;

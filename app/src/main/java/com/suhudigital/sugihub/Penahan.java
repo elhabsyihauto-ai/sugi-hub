@@ -18,7 +18,7 @@ import android.os.Looper;
 public class Penahan extends Service {
     /** Batas dari Android untuk layanan singkat sekitar 3 menit. Berhenti sendiri sedikit sebelum itu. */
     private static final long LAMA = 170_000;
-    private static final String SALURAN = "menunggu";
+    private static final String SALURAN = "menunggu-2";
     private final Handler utas = new Handler(Looper.getMainLooper());
 
     /** Dipanggil saat aplikasi masih terlihat, jadi cukup startService. */
@@ -33,8 +33,11 @@ public class Penahan extends Service {
         utas.removeCallbacksAndMessages(null);
         utas.postDelayed(this::stopSelf, LAMA);
         try {
-            getSystemService(NotificationManager.class).createNotificationChannel(
-                new NotificationChannel(SALURAN, "Menunggu kamu kembali", NotificationManager.IMPORTANCE_LOW));
+            NotificationManager m = getSystemService(NotificationManager.class);
+            NotificationChannel s = new NotificationChannel(SALURAN, "Menunggu kamu kembali", NotificationManager.IMPORTANCE_LOW);
+            s.setShowBadge(false); // tanda di ikon hanya untuk kabar baru
+            m.createNotificationChannel(s);
+            m.deleteNotificationChannel("menunggu"); // saluran lama, tandanya tidak bisa diubah
             Intent buka = new Intent(this, MainActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
             Notification n = new Notification.Builder(this, SALURAN)
                 .setSmallIcon(R.drawable.ikon_notif)

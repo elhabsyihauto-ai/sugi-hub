@@ -35,6 +35,7 @@ function segar() { muat(); gambarPintu(); gambarAwal(); gambarFlow(); gambarAkun
 function gambarPintu() {
   const n = l => l.length + ' akun', k = KB.length && ingat('kabar-dibaca') !== KB[0].id ? '📣 Kabar baru' : '📣 Kabar';
   $('nMuse').textContent = n(D.akun); $('nFlow').textContent = n(F); $('nGpt').textContent = n(P);
+  $('ajakNotif').hidden = S.notifikasiAktif() || ingat('notif-ditawarkan') === true;
   $('versi').textContent = D.versi ? ' · v' + D.versi : '';
   $('versiBaru').hidden = !(D.terbaru > D.nomor); $('versiBaru').textContent = `🔔 Versi baru v1.0.${D.terbaru} tersedia`;
   document.querySelectorAll('[data-kabar]').forEach(b => { b.textContent = k; });
@@ -88,7 +89,8 @@ function gambarSkill() {
   ukurFokus();
 }
 function gambarKabar() {
-  $('isiKabar').innerHTML = KB.map((x, i) => `<div class="kb"><small>${aman(x.tanggal)}</small><h2>${aman(x.judul)}</h2><p>${aman(x.isi)}</p>${/^https:\/\//.test(x.tautan || '') ? `<button class="emas" data-t="${i}">Buka tautan</button>` : ''}</div>`).join('') || '<p style="padding:24px 0">Belum ada kabar.</p>';
+  $('notifKabar').hidden = S.notifikasiAktif();
+  $('isiKabar').innerHTML = KB.map((x, i) => `<div class="kb"><small>${aman(x.tanggal)}</small><h2>${aman(x.judul)}</h2><p>${aman(x.isi)}</p>${/^https:\/\//.test(x.tautan || '') ? `<button class="emas" data-t="${i}">${aman(x.tombol || 'Buka tautan')}</button>` : ''}</div>`).join('') || '<p style="padding:24px 0">Belum ada kabar.</p>';
 }
 
 let aksi = {};
@@ -256,7 +258,10 @@ $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) tutup(); })
 $('akun').addEventListener('click', e => { const m = e.target.closest('[data-menu]'), b = e.target.closest('[data-buka]'); if (m) menuAkun(m.dataset.menu); else if (b) S.buka(b.dataset.buka); });
 $('tambah').onclick = () => S.tambah();
 $('keSkill').onclick = () => bukaSkill('');
-document.querySelectorAll('[data-kabar]').forEach(b => { b.onclick = () => { asalKabar = layar; pindah('kabar'); if (KB.length) ingat('kabar-dibaca', KB[0].id); segar(); }; });
+function keKabar(asal) { asalKabar = asal; pindah('kabar'); if (KB.length) ingat('kabar-dibaca', KB[0].id); S.kabarDibaca(); segar(); }
+document.querySelectorAll('[data-kabar]').forEach(b => { b.onclick = () => keKabar(layar); });
+// Di halaman awal cukup ditawarkan sekali. Setelah itu tombolnya tetap ada di layar Kabar.
+for (const i of ['ajakNotif', 'notifKabar']) $(i).onclick = () => { ingat('notif-ditawarkan', true); S.mintaNotifikasi(); segar(); };
 $('aturan').onclick = detailAturan;
 $('daftar').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) (gpt ? detailGpt : detail)(b.dataset.s); });
 $('chips').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; kat = b.dataset.k; const x = $('chips').scrollLeft; gambarSkill(); $('chips').scrollLeft = x; scrollTo(0, 0); });
@@ -299,3 +304,4 @@ const mulaiLatar = Math.floor(Math.random() * LATAR.length);
 $('dinding').firstElementChild.innerHTML = Array.from({length: 66}, (_, i) => `<span style="background-image:url(latar/${LATAR[(i + mulaiLatar) % LATAR.length]}.webp)"></span>`).join('');
 
 muatUlangKonten();
+if (S.dariNotifikasi()) keKabar('pintu');

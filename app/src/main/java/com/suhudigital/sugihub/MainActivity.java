@@ -81,7 +81,7 @@ public class MainActivity extends Activity {
     private int giliranPasang;
     /** Akun dan halaman yang ditinggalkan, untuk dipulihkan bila HP menutupnya. */
     private Bundle titipan;
-    private boolean diDepan, perluPulih;
+    private boolean diDepan, perluPulih, bukaKabar;
     /** Permintaan mikrofon dari Muse yang sedang menunggu jawaban pengguna. */
     private PermissionRequest mintaMik;
     private WebView mintaMikDari;
@@ -105,9 +105,37 @@ public class MainActivity extends Activity {
         akar.addView(tampilan, penuh());
         setContentView(akar);
         tampilan.loadUrl(HALAMAN);
+        Pemberitahu.jadwalkan(this);
         perbaruiKonten();
+        if (b == null && dariNotifikasi(getIntent())) { bukaKabar = true; lupakanTitipan(); return; }
         Bundle t = b == null ? null : b.getBundle("titipan");
         pulihkan(t != null ? t : titipanTersimpan());
+    }
+
+    // ---------- Notifikasi kabar ----------
+
+    /** Dibuka lagi dari daftar aplikasi terakhir memakai niat yang sama, padahal bukan dari notifikasi. */
+    private static boolean dariNotifikasi(Intent i) {
+        return i != null && Pemberitahu.BUKA_KABAR.equals(i.getAction()) && (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0;
+    }
+
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        if (!dariNotifikasi(i)) return;
+        keDaftar();
+        js("window.keKabar&&keKabar('pintu')");
+    }
+
+    private void mintaNotifikasi() {
+        android.content.SharedPreferences p = getSharedPreferences("kabar", MODE_PRIVATE);
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            && (!p.getBoolean("ditanya", false) || shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))) {
+            p.edit().putBoolean("ditanya", true).apply();
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 8);
+            return;
+        }
+        try { startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())); }
+        catch (ActivityNotFoundException e) { pesan("Buka Pengaturan HP, pilih Aplikasi, Sugi Paralel, lalu Notifikasi."); }
     }
 
     // ---------- Memulihkan halaman yang ditinggalkan ----------
@@ -172,6 +200,7 @@ public class MainActivity extends Activity {
             boolean k = Konten.perbarui(c, "katalog.json");
             boolean b = Konten.perbarui(c, "kabar.json");
             boolean g = Konten.perbarui(c, "gpt.json");
+            Pemberitahu.tandai(c);
             int r = Konten.rilisTerbaru();
             android.content.SharedPreferences p = getSharedPreferences("rilis", MODE_PRIVATE);
             boolean v = r > 0 && r != p.getInt("terbaru", 0);
@@ -226,6 +255,11 @@ public class MainActivity extends Activity {
             JSONObject x = Konten.cari(MainActivity.this, skill);
             if (x != null) runOnUiThread(() -> { salinTeks(x.optString("teks")); pesan("Teks disalin."); });
         }
+        @JavascriptInterface public boolean notifikasiAktif() { return Pemberitahu.aktif(MainActivity.this); }
+        @JavascriptInterface public void mintaNotifikasi() { runOnUiThread(MainActivity.this::mintaNotifikasi); }
+        @JavascriptInterface public void kabarDibaca() { Pemberitahu.hapus(MainActivity.this); }
+        /** true satu kali saja, bila aplikasi dibuka dari notifikasi. */
+        @JavascriptInterface public boolean dariNotifikasi() { boolean y = bukaKabar; bukaKabar = false; return y; }
         @JavascriptInterface public void tutup() { runOnUiThread(() -> { if (aktif != null) perlihatkanAkun(true); }); }
         @JavascriptInterface public void tautan(String u) { runOnUiThread(() -> { if (u.startsWith("https://")) bukaLuar(Uri.parse(u)); }); }
         @JavascriptInterface public String flow() { return getSharedPreferences("flow", MODE_PRIVATE).getString("daftar", "[]"); }
@@ -528,6 +562,7 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int kode, String[] izin, int[] hasil) {
         super.onRequestPermissionsResult(kode, izin, hasil);
+        if (kode == 8) { js("segar()"); return; }
         if (kode != 9) return;
         menungguIzin = false;
         boolean ya = mikrofonDiizinkan();
