@@ -20,6 +20,8 @@ const siap = async () => { for (let i = 0; i < 40; i++) { if (await js(DAFTAR, '
 const terlihat = () => js(DAFTAR, '["pintu","awal","flow","gpt","skill","kabar","kunci"].filter(x=>!$(x).hidden).join()');
 const isi = async k => { await js(DAFTAR, `$("kode").value=${JSON.stringify(k)};$("bukaKunci").click();1`); for (let i = 0; i < 25 && await js(DAFTAR, '$("bukaKunci").disabled'); i++) await tidur(1); return js(DAFTAR, '$("salahKode").textContent'); };
 const matikan = async () => { rumah(); for (let i = 0; i < 20 && pid(); i++) { await tidur(1); sh(`am kill ${PKG}`); } return !pid(); };
+// Muse yang terbuka menahan aplikasi tetap hidup, jadi di sini perlu ditutup paksa supaya berkas yang diubah terbaca.
+const paksaTutup = () => sh(`am force-stop ${PKG}`);
 const tuakan = () => sh(`run-as ${PKG} sh -c "sed -i 's#name=.waktu. value=.[0-9]*.#name=\\"waktu\\" value=\\"1000\\"#' shared_prefs/kunci.xml"`);
 
 buka(); cek('aplikasi siap', await siap()); await tidur(2);
@@ -36,9 +38,9 @@ const n = minta.length;
 cek('aplikasi tertutup', await matikan()); buka(); await siap(); await tidur(3);
 cek('dibuka lagi: tidak ditanya lagi', await terlihat() === 'pintu' && minta.length === n, `${minta.length - n} permintaan`);
 await js(DAFTAR, 'S.tambah();1'); await tidur(3); await js(DAFTAR, 'segar();1'); cek('akun Muse contoh ada', await js(DAFTAR, 'D.akun.length') === 1);
-await matikan(); tuakan(); rusak = true; buka(); await siap(); await tidur(5);
+paksaTutup(); tuakan(); rusak = true; buka(); await siap(); await tidur(5);
 cek('pemeriksaan berkala saat server terganggu: tetap terbuka', minta.length > n && await js(DAFTAR, 'S.terkunci()') === false, `${minta.length - n} permintaan`); rusak = false;
-await matikan(); tuakan(); sah = []; buka(); await siap(); await tidur(5);
+paksaTutup(); tuakan(); const m = minta.length; sah = []; buka(); await siap(); await tidur(5); cek('kode diperiksa ulang ke server', minta.length > m, `${minta.length - m} permintaan`);
 cek('kode dihapus admin: terkunci lagi', await terlihat() === 'kunci', await terlihat());
 cek('Muse ikut tertutup', !/muse\.ai/.test(layar()) && /Masukkan kode member/.test(layar()));
 sah = ['SUGI-BARU-0001']; p = await isi('SUGI-BARU-0001'); await tidur(1); cek('kode baru membuka lagi', await terlihat() === 'pintu', p);
