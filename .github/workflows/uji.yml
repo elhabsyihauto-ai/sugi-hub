@@ -42,4 +42,7 @@ jobs:
           node alat/uji-${{ matrix.uji }}.mjs app/build/outputs/apk/debug/app-debug.apk
       - name: Catatan Android virtual
         if: failure()
-        run: tail -30 emulator.log
+        run: |
+          tail -30 emulator.log
+          timeout 20 adb logcat -d -b crash | tail -60 || true
+          timeout 20 adb logcat -d -s SugiParalel | tail -30 || true

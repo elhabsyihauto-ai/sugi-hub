@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
         akar.addView(tampilan, penuh());
         setContentView(akar);
         tampilan.loadUrl(HALAMAN);
-        Pemberitahu.jadwalkan(this);
+        try { Pemberitahu.jadwalkan(this); } catch (RuntimeException e) { android.util.Log.e("SugiParalel", "Kabar tidak terjadwal", e); } // aplikasi tetap harus terbuka
         perbaruiKonten();
         if (b == null && dariNotifikasi(getIntent())) { bukaKabar = true; lupakanTitipan(); return; }
         Bundle t = b == null ? null : b.getBundle("titipan");

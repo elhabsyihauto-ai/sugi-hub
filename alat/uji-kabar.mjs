@@ -18,6 +18,7 @@ const matikan = async () => { rumah(); for (let i = 0; i < 20 && pid(); i++) { a
 const samarkan = id => sh(`run-as ${PKG} sh -c "sed -i 's#name=.terakhir.>[^<]*<#name=\\"terakhir\\">${id}<#' shared_prefs/kabar.xml"`);
 
 buka(); cek('aplikasi siap', await siap());
+if (gagal) { console.log(sh('logcat -d -b crash | tail -40')); process.exit(1); }
 for (let i = 0; i < 40 && !/terakhir/.test(prefs()); i++) await tidur(1);
 const id = await js(DAFTAR, 'KB[0].id'), judul = await js(DAFTAR, 'KB[0].judul');
 cek('kabar yang ada ditandai sudah tampil', prefs().includes(id), id);
