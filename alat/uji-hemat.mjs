@@ -1,7 +1,7 @@
 // Hanya akun yang dipakai yang hidup, dan akun yang ditinggal dibuka lagi di halaman terakhirnya.
-import {PKG, adb, sh, tidur, pid, buka, gagal, cek, js, DAFTAR, MUSE, diAkun} from './bantu.mjs';
+import {pasang, PKG, adb, sh, tidur, pid, buka, gagal, cek, js, DAFTAR, MUSE, diAkun} from './bantu.mjs';
 try { adb('uninstall', PKG); } catch { /* belum terpasang */ }
-sh('logcat -c'); adb('install', process.argv[2]);
+sh('logcat -c'); pasang(process.argv[2]);
 buka(); let siap; for (let i = 0; i < 40 && !siap; i++) { siap = await js(DAFTAR, 'typeof S==="object"&&document.readyState==="complete"'); await tidur(1); } cek('aplikasi siap', !!siap);
 const hidup = async () => { adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${pid()}`); return (await (await fetch('http://127.0.0.1:9333/json')).json()).filter(x => x.type === 'page' && !DAFTAR.test(x.url)); };
 const muse = async k => { for (let i = 0; i < 20; i++) { if (await js(MUSE, 'location.origin+document.readyState', true) === 'https://muse.aicomplete') return js(MUSE, k, true); await tidur(1); } return 'halaman tidak siap'; };

@@ -30,7 +30,20 @@ function statusAturan(a) {
   const v = a.pasang && a.pasang.aturan;
   return !v ? 'Aturan Sugi belum dipasang' : v === K.aturan.versi ? 'Aturan Sugi v' + v : 'Ada aturan Sugi baru';
 }
-function segar() { muat(); gambarPintu(); gambarAwal(); gambarFlow(); gambarAkunGpt(); if (layar === 'skill') gambarSkill(); if (layar === 'kabar') gambarKabar(); }
+/** Tanpa kode member, tidak ada layar lain yang bisa dibuka. */
+function cekKunci() {
+  const z = S.terkunci();
+  if (!z && layar === 'kunci') pindah('pintu');
+  if (z && layar !== 'kunci') { target = ''; pindah('kunci'); }
+  return z;
+}
+function hasilKode(r) {
+  $('bukaKunci').disabled = false; $('bukaKunci').textContent = 'Masuk';
+  $('salahKode').textContent = r === 1 ? '' : r === 0 ? 'Kode tidak ditemukan. Periksa lagi hurufnya, atau hubungi admin.' : 'Kode belum bisa diperiksa. Cek internet, lalu coba lagi.';
+  if (r === 1) { $('kode').value = ''; $('kode').blur(); }
+  segar();
+}
+function segar() { muat(); if (cekKunci()) return; gambarPintu(); gambarAwal(); gambarFlow(); gambarAkunGpt(); if (layar === 'skill') gambarSkill(); if (layar === 'kabar') gambarKabar(); }
 
 function gambarPintu() {
   const n = l => l.length + ' akun', k = KB.length && ingat('kabar-dibaca') !== KB[0].id ? '📣 Kabar baru' : '📣 Kabar';
@@ -55,12 +68,12 @@ function gambarAwal() {
       || '<div class="kosong"><b>Belum ada akun</b>Ketuk Tambah akun, lalu login sekali. Setelah itu tinggal ketuk kartunya.</div>';
 }
 
-function pindah(l) { layar = l; for (const x of ['pintu', 'awal', 'flow', 'gpt', 'skill', 'kabar']) $(x).hidden = x !== l; if ($('dlg').open) $('dlg').close(); scrollTo(0, 0); }
+function pindah(l) { layar = l; for (const x of ['pintu', 'awal', 'flow', 'gpt', 'skill', 'kabar', 'kunci']) $(x).hidden = x !== l; if ($('dlg').open) $('dlg').close(); scrollTo(0, 0); }
 function keAwal() { target = ''; pindah('awal'); segar(); }
 function bukaSkill(id, untukGpt) { target = id || ''; gpt = !!untukGpt; kat = 'Semua'; $('cari').value = ''; pindah('skill'); segar(); }
 function kembali() {
   if ($('dlg').open) { $('dlg').close(); return true; }
-  if (layar === 'pintu') return false;
+  if (layar === 'pintu' || layar === 'kunci') return false;
   if (layar === 'awal' || layar === 'flow' || layar === 'gpt') { pindah('pintu'); segar(); return true; }
   if (layar === 'kabar') { pindah(asalKabar); segar(); return true; }
   if (layar === 'skill' && target) { S.tutup(); return true; }
@@ -303,5 +316,11 @@ const LATAR = [58,20,4,51,16,45,7,48,19,18,61,15,32,22,55,10,43,59,38,44,30,53,1
 const mulaiLatar = Math.floor(Math.random() * LATAR.length);
 $('dinding').firstElementChild.innerHTML = Array.from({length: 66}, (_, i) => `<span style="background-image:url(latar/${LATAR[(i + mulaiLatar) % LATAR.length]}.webp)"></span>`).join('');
 
+$('formKunci').onsubmit = e => {
+  e.preventDefault();
+  if (!$('kode').value.trim()) { $('salahKode').textContent = 'Isi dulu kode membermu.'; return; }
+  $('salahKode').textContent = ''; $('bukaKunci').disabled = true; $('bukaKunci').textContent = 'Memeriksa…';
+  S.masukKode($('kode').value);
+};
 muatUlangKonten();
-if (S.dariNotifikasi()) keKabar('pintu');
+if (!S.terkunci() && S.dariNotifikasi()) keKabar('pintu');

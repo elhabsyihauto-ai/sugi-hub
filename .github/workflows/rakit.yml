@@ -20,6 +20,8 @@ jobs:
           KUNCI: ${{ secrets.SUGI_KUNCI }}
           SANDI: ${{ secrets.SUGI_SANDI }}
           NOMOR_RAKIT: ${{ github.run_number }}
+          SUGI_SERVER: ${{ secrets.SUGI_SERVER }}
+          SUGI_SERVER_KUNCI: ${{ secrets.SUGI_SERVER_KUNCI }}
         run: |
           mkdir -p hasil
           if [ -n "$KUNCI" ] && [ -n "$SANDI" ]; then

@@ -1,9 +1,9 @@
 // Meniru pengguna yang keluar mengambil kode login lalu kembali. Butuh adb dan Android yang menyala.
-import {PKG, adb, sh, tidur, pid, layar, buka, rumah, layanan, gagal, cek, js, DAFTAR, MUSE, diAkun} from './bantu.mjs';
+import {pasang, PKG, adb, sh, tidur, pid, layar, buka, rumah, layanan, gagal, cek, js, DAFTAR, MUSE, diAkun} from './bantu.mjs';
 
 sh('settings put global hidden_api_policy 1; logcat -c');
 try { adb('uninstall', PKG); } catch { /* belum terpasang */ }
-adb('install', process.argv[2]);
+pasang(process.argv[2]);
 console.log('WebView', sh('dumpsys package com.google.android.webview | grep -m1 versionName'));
 buka();
 let siap; for (let i = 0; i < 30 && !siap; i++) { siap = await js(DAFTAR, 'typeof S==="object"&&document.readyState==="complete"?S.data():""'); await tidur(1); }

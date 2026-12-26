@@ -13,6 +13,12 @@ export const adb = (...a) => {
     }
   }
 };
+/** Memasang aplikasi dalam keadaan sudah memasukkan kode member. Hanya bisa di versi uji. */
+export const pasang = apk => {
+  adb('install', apk);
+  sh(`run-as ${PKG} mkdir -p shared_prefs`);
+  execFileSync('adb', ['shell', `run-as ${PKG} sh -c "cat > shared_prefs/kunci.xml"`], {input: `<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map><string name="kode">UJI</string><long name="waktu" value="${Date.now()}" /></map>\n`});
+};
 export const sh = c => adb('shell', c).trim();
 export const tidur = d => new Promise(r => setTimeout(r, d * 1000));
 export const pid = () => { try { return sh(`pidof ${PKG}`); } catch { return ''; } };

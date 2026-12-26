@@ -4,6 +4,10 @@ plugins { id 'com.android.application' }
 def berkasKunci = System.getenv('SUGI_KUNCI_BERKAS')
 def sandiKunci = System.getenv('SUGI_KUNCI_SANDI')
 def resmi = berkasKunci && sandiKunci
+// Alamat pemeriksa kode member juga dari GitHub Secrets, supaya tidak terpampang di repo umum.
+def server = System.getenv('SUGI_SERVER') ?: ''
+def serverKunci = System.getenv('SUGI_SERVER_KUNCI') ?: ''
+if (resmi && !(server.startsWith('https://') && serverKunci)) throw new GradleException('SUGI_SERVER dan SUGI_SERVER_KUNCI belum diisi: tanpa itu tidak ada member yang bisa masuk')
 
 android {
     namespace 'com.suhudigital.sugihub'
@@ -29,11 +33,15 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix '.uji'
+            buildConfigField 'String', 'SERVER', '"http://127.0.0.1:8787"'
+            buildConfigField 'String', 'SERVER_KUNCI', '"kunci-uji"'
             versionNameSuffix '-uji'
             resValue 'string', 'nama_aplikasi', 'Sugi Paralel Uji'
         }
         release {
             minifyEnabled false
+            buildConfigField 'String', 'SERVER', "\"${server}\""
+            buildConfigField 'String', 'SERVER_KUNCI', "\"${serverKunci}\""
             resValue 'string', 'nama_aplikasi', 'Sugi Paralel'
             if (resmi) signingConfig signingConfigs.utama
         }

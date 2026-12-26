@@ -1,9 +1,9 @@
 // Login tiap akun harus terpisah dan tetap tersimpan setelah aplikasi ditutup paksa, diperbarui, dan HP dinyalakan ulang.
 // Login asli diganti penanda: cookie tetap, cookie sesi (tanpa tanggal akhir), dan localStorage.
-import {PKG, adb, sh, tidur, buka, rumah, gagal, cek, js, DAFTAR, MUSE, diAkun} from './bantu.mjs';
+import {pasang, PKG, adb, sh, tidur, buka, rumah, gagal, cek, js, DAFTAR, MUSE, diAkun} from './bantu.mjs';
 const N = 5, apk = process.argv[2];
 try { adb('uninstall', PKG); } catch { /* belum terpasang */ }
-adb('install', apk);
+pasang(apk);
 const siap = async () => { for (let i = 0; i < 40; i++) { if (await js(DAFTAR, 'typeof S==="object"&&document.readyState==="complete"')) return true; await tidur(1); } return false; };
 const muse = async kode => { for (let i = 0; i < 20; i++) { if (await js(MUSE, 'location.origin+document.readyState', true) === 'https://muse.aicomplete') return js(MUSE, kode, true); await tidur(1); } return 'halaman tidak siap'; };
 const isi = n => `document.cookie="sugi_tetap=${n};max-age=9999999;path=/;secure";document.cookie="sugi_sesi=${n};path=/;secure";localStorage.sugi_lokal="${n}";1`;

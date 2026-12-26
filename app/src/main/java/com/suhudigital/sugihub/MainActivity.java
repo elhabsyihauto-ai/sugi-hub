@@ -121,11 +121,41 @@ public class MainActivity extends Activity {
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
-        if (!dariNotifikasi(i)) return;
+        if (!dariNotifikasi(i) || !Kunci.terbuka(this)) return;
         keDaftar();
         // Bila halamannya belum selesai dimuat, halaman itu sendiri yang membaca tanda ini nanti.
         bukaKabar = true;
         js("window.keKabar&&S.dariNotifikasi()&&keKabar('pintu')");
+    }
+
+    // ---------- Kode member ----------
+
+    private void masukKode(String isi) {
+        final String kode = Kunci.rapikan(isi);
+        new Thread(() -> {
+            int r = kode.isEmpty() ? Kunci.SALAH : Kunci.tanya(kode);
+            if (r == Kunci.BENAR) Kunci.simpan(getApplicationContext(), kode);
+            runOnUiThread(() -> { if (!isDestroyed()) js("hasilKode(" + r + ")"); });
+        }).start();
+    }
+
+    private boolean sedangPeriksa;
+
+    /** Kode yang dihapus admin menutup aplikasi lagi. Tanpa internet, aplikasi tetap terbuka. Akun di HP tidak dihapus. */
+    private void periksaKode() {
+        if (sedangPeriksa || !Kunci.perluDiperiksa(this)) return;
+        sedangPeriksa = true;
+        final String kode = Kunci.kode(this);
+        new Thread(() -> {
+            int r = Kunci.tanya(kode);
+            runOnUiThread(() -> {
+                sedangPeriksa = false;
+                if (r == Kunci.BENAR) Kunci.simpan(getApplicationContext(), kode);
+                if (r != Kunci.SALAH) return;
+                Kunci.tutup(getApplicationContext());
+                if (!isDestroyed()) keDaftar();
+            });
+        }).start();
     }
 
     private void mintaNotifikasi() {
@@ -171,7 +201,7 @@ public class MainActivity extends Activity {
     }
 
     private void pulihkan(Bundle t) {
-        if (t == null) return;
+        if (t == null || !Kunci.terbuka(this)) return;
         titipan = t;
         buka(t.getString("id", ""), t.getString("halaman"), t.getBundle("keadaan"));
     }
@@ -257,6 +287,8 @@ public class MainActivity extends Activity {
             JSONObject x = Konten.cari(MainActivity.this, skill);
             if (x != null) runOnUiThread(() -> { salinTeks(x.optString("teks")); pesan("Teks disalin."); });
         }
+        @JavascriptInterface public boolean terkunci() { return !Kunci.terbuka(MainActivity.this); }
+        @JavascriptInterface public void masukKode(String kode) { MainActivity.this.masukKode(kode); }
         @JavascriptInterface public boolean notifikasiAktif() { return Pemberitahu.aktif(MainActivity.this); }
         @JavascriptInterface public void mintaNotifikasi() { runOnUiThread(MainActivity.this::mintaNotifikasi); }
         @JavascriptInterface public void kabarDibaca() { Pemberitahu.hapus(MainActivity.this); }
@@ -781,6 +813,7 @@ public class MainActivity extends Activity {
         utas.removeCallbacks(simpanBerkala);
         utas.postDelayed(simpanBerkala, 2000);
         Penahan.berhenti(this);
+        periksaKode();
         if (perluPulih) { perluPulih = false; pulihkan(titipan); }
         if (tampilan != null && layarAkun.getVisibility() != View.VISIBLE) js("window.segar&&segar()");
     }

@@ -1,14 +1,14 @@
 // Notifikasi kabar: muncul saat aplikasi ditutup, tidak berulang, membuka layar Kabar, dan jadwalnya tetap ada setelah HP dinyalakan ulang.
 import {execFileSync} from 'node:child_process';
 import {writeFileSync} from 'node:fs';
-import {PKG, adb, sh, tidur, pid, layar, buka, rumah, gagal, cek, js, DAFTAR} from './bantu.mjs';
+import {pasang, PKG, adb, sh, tidur, pid, layar, buka, rumah, gagal, cek, js, DAFTAR} from './bantu.mjs';
 const potret = n => {
   const png = execFileSync('adb', ['exec-out', 'screencap', '-p'], {maxBuffer: 5e7});
   const b = execFileSync('python3', ['-c', 'import sys,io,base64\nfrom PIL import Image\nm=Image.open(io.BytesIO(sys.stdin.buffer.read())).convert("RGB");m.thumbnail((540,1300));o=io.BytesIO();m.save(o,"WEBP",quality=70);print(base64.b64encode(o.getvalue()).decode())'], {input: png, encoding: 'utf8'}).trim();
   b.match(/.{1,3000}/g).forEach((p, i) => console.log(`GAMBAR ${n} ${i} ${p}`));
 };
 try { adb('uninstall', PKG); } catch { /* belum terpasang */ }
-sh('logcat -c'); adb('install', process.argv[2]);
+sh('logcat -c'); pasang(process.argv[2]);
 const siap = async () => { for (let i = 0; i < 40; i++) { if (await js(DAFTAR, 'typeof S==="object"&&document.readyState==="complete"')) return true; await tidur(1); } return false; };
 const tekan = n => { const m = layar().match(new RegExp(`text="${n}"[^>]*?bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`)); if (m) sh(`input tap ${(+m[1] + +m[3]) / 2 | 0} ${(+m[2] + +m[4]) / 2 | 0}`); return !!m; };
 const prefs = () => { try { return sh(`run-as ${PKG} cat shared_prefs/kabar.xml`); } catch { return ''; } };

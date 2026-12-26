@@ -1,8 +1,8 @@
 // Mengukur kelancaran gulir daftar skill, dengan dan tanpa hiasan. Android virtual menggambar tanpa kartu grafis,
 // jadi yang dinilai perbandingannya, bukan angkanya.
-import {PKG, adb, sh, tidur, buka, gagal, cek, js, DAFTAR} from './bantu.mjs';
+import {pasang, PKG, adb, sh, tidur, buka, gagal, cek, js, DAFTAR} from './bantu.mjs';
 try { adb('uninstall', PKG); } catch { /* belum terpasang */ }
-adb('install', process.argv[2]);
+pasang(process.argv[2]);
 buka();
 let siap; for (let i = 0; i < 30 && !siap; i++) { siap = await js(DAFTAR, 'typeof S==="object"&&document.readyState==="complete"?S.data():""'); await tidur(1); }
 await js(DAFTAR, 'bukaSkill("");document.head.append(Object.assign(document.createElement("style"),{id:"coba"}));1'); await tidur(5);

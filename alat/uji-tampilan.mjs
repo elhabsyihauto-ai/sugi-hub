@@ -1,7 +1,7 @@
 // Memeriksa tema: gambar dinding termuat, menu tampil, Muse tidak ikut gelap, dan gulir tidak lebih berat karena dinding.
 // Tangkapan layar dicetak ke log sebagai base64 (baris GAMBAR nama n potongan).
 import {execFileSync} from 'node:child_process';
-import {PKG, adb, sh, tidur, layar, buka, gagal, cek, js, DAFTAR, MUSE, diAkun} from './bantu.mjs';
+import {pasang, PKG, adb, sh, tidur, layar, buka, gagal, cek, js, DAFTAR, MUSE, diAkun} from './bantu.mjs';
 
 const potret = n => {
   const png = execFileSync('adb', ['exec-out', 'screencap', '-p'], {maxBuffer: 5e7});
@@ -10,7 +10,7 @@ const potret = n => {
 };
 sh('settings put global hidden_api_policy 1; logcat -c');
 try { adb('uninstall', PKG); } catch { /* belum terpasang */ }
-adb('install', process.argv[2]);
+pasang(process.argv[2]);
 buka();
 let siap; for (let i = 0; i < 30 && !siap; i++) { siap = await js(DAFTAR, 'typeof S==="object"&&document.readyState==="complete"?S.data():""'); await tidur(1); }
 cek('aplikasi siap', !!siap);

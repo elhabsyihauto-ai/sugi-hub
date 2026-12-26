@@ -1,5 +1,5 @@
 // Memeriksa izin mikrofon: kapan diminta, untuk siapa, dan apa yang terjadi bila ditolak.
-import {PKG, adb, sh, tidur, layar, buka, rumah, layanan, gagal, cek, js, DAFTAR, MUSE, diAkun} from './bantu.mjs';
+import {pasang, PKG, adb, sh, tidur, layar, buka, rumah, layanan, gagal, cek, js, DAFTAR, MUSE, diAkun} from './bantu.mjs';
 const RA = 'android.permission.RECORD_AUDIO', SISTEM = /permissioncontroller/;
 const muse = k => js(MUSE, k, true);
 const minta = (apa, cocok = MUSE) => js(cocok, `window.hasil='menunggu';navigator.mediaDevices.getUserMedia(${apa}).then(s=>{window.arus=s;window.hasil='boleh '+s.getTracks().map(t=>t.kind+' '+t.readyState)}).catch(e=>{window.hasil=e.name});1`, true);
@@ -12,7 +12,7 @@ const ketuk = async r => {
 const berizin = () => new RegExp(RA + ': granted=true').test(sh(`dumpsys package ${PKG}`));
 
 try { adb('uninstall', PKG); } catch { /* belum terpasang */ }
-sh('logcat -c'); adb('install', process.argv[2]);
+sh('logcat -c'); pasang(process.argv[2]);
 buka();
 let siap; for (let i = 0; i < 30 && !siap; i++) { siap = await js(DAFTAR, 'typeof S==="object"&&document.readyState==="complete"&&/"didukung":true/.test(S.data())'); await tidur(1); }
 cek('aplikasi siap', siap === true); await js(DAFTAR, 'S.tambah()');
