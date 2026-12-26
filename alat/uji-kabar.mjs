@@ -1,5 +1,6 @@
 // Notifikasi kabar: muncul saat aplikasi ditutup, tidak berulang, membuka layar Kabar, dan jadwalnya tetap ada setelah HP dinyalakan ulang.
 import {execFileSync} from 'node:child_process';
+import {writeFileSync} from 'node:fs';
 import {PKG, adb, sh, tidur, pid, layar, buka, rumah, gagal, cek, js, DAFTAR} from './bantu.mjs';
 const potret = n => {
   const png = execFileSync('adb', ['exec-out', 'screencap', '-p'], {maxBuffer: 5e7});
@@ -43,6 +44,19 @@ cek('aplikasi siap dari notifikasi', await siap()); cek('langsung ke layar Kabar
 cek('notifikasi hilang setelah dibaca', notif().length === 0);
 cek('kembali ke halaman awal', await js(DAFTAR, 'kembali();layar') === 'pintu');
 await matikan(); await periksa(); cek('kabar yang sama tidak diberitahukan lagi', notif().length === 0);
+
+// Kabar video contoh. Internet dialihkan ke alamat mati supaya kabar contoh ini tidak tertimpa kabar asli.
+const versi = sh(`dumpsys package ${PKG}`).match(/versionCode=(\d+)/)[1];
+writeFileSync('/tmp/video.json', JSON.stringify({kabar: [{id: 'uji-video', tanggal: 'Hari ini', judul: 'Video baru contoh', isi: 'Cara memakai pintu CapCut.', tautan: 'https://example.com/video', tombol: '▶️ Tonton video'}, {id, tanggal: '', judul, isi: '', tautan: ''}]}));
+adb('push', '/tmp/video.json', '/data/local/tmp/video.json'); sh(`run-as ${PKG} sh -c "cat > files/kabar.json-${versi}" < /data/local/tmp/video.json`);
+sh('settings put global http_proxy 127.0.0.1:9'); await tidur(2); await periksa();
+const v = notif(); cek('kabar video diberitahukan', v.length === 1 && v[0].includes('Video baru contoh'), `${v.length} notifikasi`);
+sh('cmd statusbar expand-notifications'); await tidur(2); potret('video'); cek('tombol Tonton video ada', tekan('[^"]*Tonton video')); await tidur(4);
+const d = sh('dumpsys activity activities'); cek('tombol membuka tautan', d.includes('dat=https://example.com'), (d.match(/topResumedActivity=.*/) || [''])[0].slice(0, 120));
+buka(); await siap(); await js(DAFTAR, 'pindah("pintu");1'); sh('cmd statusbar expand-notifications'); await tidur(2); cek('ketuk notifikasi saat aplikasi terbuka', tekan('Video baru contoh')); await tidur(2);
+cek('aplikasi terbuka: pindah ke Kabar', await js(DAFTAR, 'layar') === 'kabar'); cek('tombol video ada di Kabar', /Tonton video/.test(await js(DAFTAR, '$("isiKabar").textContent')));
+await js(DAFTAR, 'pindah("pintu");1'); rumah(); await tidur(1); buka(); await tidur(2); cek('dibuka biasa: tidak dipaksa ke Kabar', await js(DAFTAR, 'layar') === 'pintu');
+sh('settings put global http_proxy :0');
 
 rumah(); await tidur(2); adb('reboot'); await tidur(5); adb('wait-for-device'); for (let i = 0; i < 90; i++) { try { if (sh('getprop sys.boot_completed') === '1') break; } catch { /* belum */ } await tidur(2); } await tidur(10);
 cek('jadwal tetap ada setelah HP dinyalakan ulang', sh(`dumpsys jobscheduler ${PKG}`).includes('Pemberitahu'));

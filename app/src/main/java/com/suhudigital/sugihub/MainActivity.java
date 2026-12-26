@@ -123,7 +123,9 @@ public class MainActivity extends Activity {
         super.onNewIntent(i);
         if (!dariNotifikasi(i)) return;
         keDaftar();
-        js("window.keKabar&&keKabar('pintu')");
+        // Bila halamannya belum selesai dimuat, halaman itu sendiri yang membaca tanda ini nanti.
+        bukaKabar = true;
+        js("window.keKabar&&S.dariNotifikasi()&&keKabar('pintu')");
     }
 
     private void mintaNotifikasi() {
