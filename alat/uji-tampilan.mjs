@@ -44,5 +44,7 @@ cek('satu kartu di tengah menyala', await js(DAFTAR, 'document.querySelectorAll(
 await js(DAFTAR, 'scrollTo(0,0);document.querySelector("[data-s=sugi-model-baju]").click();1'); await tidur(1); cek('detail skill tampil', await js(DAFTAR, '$("dlg").open')); potret('detail');
 await js(DAFTAR, 'document.querySelector("[data-a=tutup]").click();pindah("awal");1'); await tidur(1);
 await js(DAFTAR, '$("keKabar").click();1'); await tidur(1); cek('kabar tampil', await tampak('kabar')); potret('kabar');
+cek('logo di samping nama', await js(DAFTAR, 'document.querySelector(".kop img").naturalWidth') === 192);
+sh(`am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:${PKG}`); await tidur(4); potret('ikon');
 cek('tidak ada crash', !sh('logcat -d -b crash || true').includes(`Process: ${PKG}`));
 process.exitCode = gagal ? 1 : 0; // bukan process.exit: log panjang bisa terpotong
