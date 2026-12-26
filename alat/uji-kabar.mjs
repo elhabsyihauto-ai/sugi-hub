@@ -45,6 +45,7 @@ cek('notifikasi hilang setelah dibaca', notif().length === 0);
 cek('kembali ke halaman awal', await js(DAFTAR, 'kembali();layar') === 'pintu');
 await matikan(); await periksa(); cek('kabar yang sama tidak diberitahukan lagi', notif().length === 0);
 
+sh(`am set-debug-app --persistent com.android.chrome; echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line`);
 // Kabar video contoh. Nama berkas sementaranya dipakai folder, supaya kabar asli gagal ditulis dan contoh ini tidak tertimpa.
 const versi = sh(`dumpsys package ${PKG}`).match(/versionCode=(\d+)/)[1];
 writeFileSync('/tmp/video.json', JSON.stringify({kabar: [{id: 'uji-video', tanggal: 'Hari ini', judul: 'Video baru contoh', isi: 'Cara memakai pintu CapCut.', tautan: 'https://example.com/video', tombol: '▶️ Tonton video'}, {id, tanggal: '', judul, isi: '', tautan: ''}]}));
@@ -53,7 +54,9 @@ sh(`run-as ${PKG} mkdir -p files/kabar.json.baru`); await periksa();
 console.log('  berkas:', sh(`run-as ${PKG} ls -l files`).replace(/\n/g, ' | ').slice(0, 500)); console.log('  isi:', sh(`run-as ${PKG} cat files/kabar.json-${versi}`).slice(0, 160)); console.log('  tanda:', prefs().replace(/\n/g, ' ').slice(0, 300));
 const v = notif(); cek('kabar video diberitahukan', v.length === 1 && v[0].includes('Video baru contoh'), `${v.length} notifikasi`);
 sh('cmd statusbar expand-notifications'); await tidur(2); potret('video'); cek('tombol Tonton video ada', tekan('[^"]*Tonton video')); await tidur(4);
-const d = sh('dumpsys activity activities'); cek('tombol membuka tautan', d.includes('dat=https://example.com'), (d.match(/topResumedActivity=.*/) || [''])[0].slice(0, 120));
+let alamat = '';
+for (let i = 0; i < 15 && !alamat.includes('https://example.com/video'); i++) { try { adb('forward', 'tcp:9444', 'localabstract:chrome_devtools_remote'); alamat = (await (await fetch('http://127.0.0.1:9444/json')).json()).map(x => x.url).join(' | '); } catch (e) { alamat = String(e); } await tidur(1); }
+cek('tombol membuka tautan', alamat.includes('https://example.com/video'), alamat.slice(0, 200));
 buka(); await siap(); await js(DAFTAR, 'pindah("pintu");1'); sh('cmd statusbar expand-notifications'); await tidur(2); cek('ketuk notifikasi saat aplikasi terbuka', tekan('Video baru contoh')); await tidur(2);
 cek('aplikasi terbuka: pindah ke Kabar', await js(DAFTAR, 'layar') === 'kabar'); cek('tombol video ada di Kabar', /Tonton video/.test(await js(DAFTAR, '$("isiKabar").textContent')));
 await js(DAFTAR, 'pindah("pintu");1'); rumah(); await tidur(1); buka(); await tidur(2); cek('dibuka biasa: tidak dipaksa ke Kabar', await js(DAFTAR, 'layar') === 'pintu');
