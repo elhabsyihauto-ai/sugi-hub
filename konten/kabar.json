@@ -1,19 +1,27 @@
 {
-  "kabar": [
-    {
-      "id": "2026-12-26-v1022",
-      "tanggal": "26 Desember 2026",
-      "judul": "Sugi Paralel v1.0.22 sudah terbit 🎉",
-      "isi": "Sekarang ada 5 pintu dalam satu aplikasi: Muse AI, Google Flow, ChatGPT sampai 3 akun, CapCut, dan Claude AI. Tersedia 35 skill untuk Muse dan 26 skill untuk ChatGPT. Aplikasi dibuka dengan kode member. Belum punya kode? Hubungi admin.",
-      "tautan": "https://github.com/elhabsyihauto-ai/sugi-hub/releases/download/v1.0.22/SugiParalel-v1.0.22.apk",
-      "tombol": "⬇️ Unduh versi terbaru"
-    },
-    {
-      "id": "2026-12-22-mulai",
-      "tanggal": "22 Desember 2026",
-      "judul": "Selamat datang di Sugi Paralel",
-      "isi": "Tambahkan akun Muse milikmu, aktifkan semua aturan Sugi satu kali di tiap akun, lalu pilih skill yang dibutuhkan.",
-      "tautan": ""
-    }
-  ]
+ "kabar": [
+  {
+   "id": "2026-12-27-v1023",
+   "tanggal": "27 Desember 2026",
+   "judul": "Pintu baru: Sugi Studio AI ✨",
+   "isi": "Sekarang membuat prompt video bisa langsung dari Sugi Paralel. Ketuk pintu Sugi Studio AI di halaman awal, lalu masuk dengan kode Sugi Studio. Kodenya berbeda dari kode Sugi Paralel. Belum punya? Hubungi admin. Pasang versi baru di atas versi lama, jangan hapus aplikasi lama.",
+   "tautan": "https://github.com/elhabsyihauto-ai/sugi-hub/releases/download/v1.0.23/SugiParalel-v1.0.23.apk",
+   "tombol": "⬇️ Unduh v1.0.23"
+  },
+  {
+   "id": "2026-12-26-v1022",
+   "tanggal": "26 Desember 2026",
+   "judul": "Sugi Paralel v1.0.22 sudah terbit 🎉",
+   "isi": "Sekarang ada 5 pintu dalam satu aplikasi: Muse AI, Google Flow, ChatGPT sampai 3 akun, CapCut, dan Claude AI. Tersedia 35 skill untuk Muse dan 26 skill untuk ChatGPT. Aplikasi dibuka dengan kode member. Belum punya kode? Hubungi admin.",
+   "tautan": "https://github.com/elhabsyihauto-ai/sugi-hub/releases/download/v1.0.22/SugiParalel-v1.0.22.apk",
+   "tombol": "⬇️ Unduh versi terbaru"
+  },
+  {
+   "id": "2026-12-22-mulai",
+   "tanggal": "22 Desember 2026",
+   "judul": "Selamat datang di Sugi Paralel",
+   "isi": "Tambahkan akun Muse milikmu, aktifkan semua aturan Sugi satu kali di tiap akun, lalu pilih skill yang dibutuhkan.",
+   "tautan": ""
+  }
+ ]
 }
