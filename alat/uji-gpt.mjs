@@ -102,6 +102,7 @@ await js(DAFTAR, 'bukaAkunGpt(P[2].id);1'); await tidur(4); if (adaChrome) { con
 await js(DAFTAR, 'pindahTempat("gpt-1","chrome");1'); cek('bertukar tempat', await akun() === 'ChatGPT 1/chrome/true,ChatGPT 2/app/false,ChatGPT 3/edge/false', await akun());
 sh(`am force-stop ${PKG}`); buka(); cek('aplikasi siap lagi', await siap()); cek('akun ChatGPT tetap ada setelah ditutup', await akun() === 'ChatGPT 1/chrome/true,ChatGPT 2/app/false,ChatGPT 3/edge/false', await akun());
 await js(DAFTAR, '$("pintuGpt").click();$("skillGpt").click();detailGpt("sugi-horor");1'); await ketuk('[data-a=buka]'); cek('bertanya akun yang mana', await js(DAFTAR, 'document.querySelectorAll("#d .r").length') === 3); potret('gptpilih'); await ketuk('[data-a=tutup]');
+await js(DAFTAR, 'pindah("pintu");$("pintuStudio").click();1'); await tidur(4); if (adaChrome) { const {u, info} = await tabChrome('https://gemini.google.com/share/7357bcc38138'); cek('pintu Sugi Studio membuka Canvas di Chrome', u, info); } buka(); await tidur(2);
 // CapCut dan Claude belum terpasang di Android virtual ini.
 await js(DAFTAR, 'S.bukaCapcut();1'); await tidur(4); if (adaChrome) { const {u, info} = await tabChrome('https://play.google.com/store/apps/details?id=com.lemon.lvoverseas'); cek('CapCut belum ada: diarahkan ke Play Store', u, info); } buka(); await tidur(2);
 await js(DAFTAR, 'S.bukaClaude();1'); await tidur(4); if (adaChrome) { const {u, info} = await tabChrome('https://claude.ai/'); cek('Claude belum ada: claude.ai terbuka', u, info); } buka(); await tidur(2);

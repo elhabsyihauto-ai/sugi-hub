@@ -331,6 +331,13 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> { Uri u = Uri.parse(CHATGPT + "plugins"); if (tempat.equals("edge")) bukaEdge(u); else bukaChrome(u, "gpt"); });
         }
         /** Pintu ke aplikasi lain. Aplikasinya hanya dibuka, tidak ada data yang dikirim. */
+        /** Canvas Gemini berisi Sugi Studio AI. Selalu lewat Chrome, karena login Google ada di sana. */
+        @JavascriptInterface public void bukaStudio() {
+            runOnUiThread(() -> {
+                pesan("Pakai kode Sugi Studio, bukan kode Sugi Paralel.");
+                bukaChrome(Uri.parse(Konten.studio(MainActivity.this)), "studio");
+            });
+        }
         @JavascriptInterface public void bukaCapcut() { runOnUiThread(() -> { if (!bukaAplikasi("com.lemon.lvoverseas")) { pesan("CapCut belum terpasang."); bukaLuar(Uri.parse(PLAY + "com.lemon.lvoverseas")); } }); }
         @JavascriptInterface public void bukaClaude() { runOnUiThread(() -> { if (!bukaAplikasi("com.anthropic.claude")) bukaLuar(Uri.parse("https://claude.ai/")); }); }
         @JavascriptInterface public void masukGoogle() { runOnUiThread(() -> bukaChrome(Uri.parse("https://accounts.google.com/AddSession"), "masuk")); }

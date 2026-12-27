@@ -570,6 +570,8 @@ for id, d, tema, batas in S:
     isi[id] = {'id': id, 'versi': VERSI, 'teks': teks, **({'siapkan': SIAPKAN[id]} if id in SIAPKAN else {})}
 assert not lebih, sorted(lebih)
 assert set(isi) <= set(urut), set(isi) - set(urut)
-hasil = {'versi': VERSI, 'skill': [isi[i] for i in urut if i in isi]}
+# Canvas Sugi Studio AI milik pemilik, dibuka pintu Sugi Studio. Ganti di sini dan di konten/gpt.json; aplikasi mengikutinya tanpa rilis baru.
+STUDIO = 'https://gemini.google.com/share/7357bcc38138'
+hasil = {'versi': VERSI, 'studio': STUDIO, 'skill': [isi[i] for i in urut if i in isi]}
 json.dump(hasil, open('konten/gpt.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
 print(len(isi), 'skill,', max(len(x['teks']) for x in isi.values()), 'huruf terpanjang; tidak ikut:', [i for i in urut if i not in isi])

@@ -113,6 +113,15 @@ final class Konten {
         return null;
     }
 
+    /** Alamat Canvas Sugi Studio AI. Hanya alamat Gemini yang diterima; selain itu dipakai alamat bawaan. */
+    static String studio(Context c) {
+        try {
+            String u = new JSONObject(baca(c, "gpt.json")).getString("studio");
+            if (u.startsWith("https://gemini.google.com/")) return u;
+        } catch (Exception e) { /* pakai bawaan */ }
+        return "https://gemini.google.com/share/7357bcc38138";
+    }
+
     /** Teks skill versi ChatGPT, atau null bila tidak ada. */
     static String teksGpt(Context c, String id) {
         try {

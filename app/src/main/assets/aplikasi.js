@@ -167,6 +167,7 @@ $('skillGpt').onclick = () => bukaSkill('', true);
 $('tambahGpt').onclick = tambahGpt;
 $('pasangPlugin').onclick = () => pilihGpt('Pasang di akun yang mana?', panduanPlugin);
 $('akunGpt').addEventListener('click', e => { const m = e.target.closest('[data-menu]'), b = e.target.closest('[data-buka]'); if (m) menuGpt(m.dataset.menu); else if (b) bukaAkunGpt(b.dataset.buka); });
+$('pintuStudio').onclick = () => S.bukaStudio();
 $('pintuCapcut').onclick = () => S.bukaCapcut();
 $('pintuClaude').onclick = () => S.bukaClaude();
 $('gptKeFlow').onclick = () => { pindah('flow'); segar(); };
