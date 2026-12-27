@@ -39,7 +39,7 @@ cek('diizinkan: tombol hilang', await js(DAFTAR, '$("notifKabar").hidden')); awa
 cek('aplikasi tertutup lagi', await matikan()); samarkan('lama'); await periksa();
 const n = notif(); cek('notifikasi muncul saat aplikasi tertutup', n.length === 1 && n[0].includes(judul), `${n.length} notifikasi`);
 cek('kabar ditandai', prefs().includes(id));
-sh('cmd statusbar expand-notifications'); await tidur(2); potret('notifikasi'); cek('ketuk notifikasi', tekan(judul)); await tidur(3);
+sh('cmd statusbar expand-notifications'); await tidur(2); potret('notifikasi'); cek('ketuk notifikasi', tekan(judul.split(/[^\x20-\x7e]/)[0].trim() + '[^"]*')); await tidur(3);
 cek('aplikasi siap dari notifikasi', await siap()); cek('langsung ke layar Kabar', await js(DAFTAR, 'layar') === 'kabar'); potret('kabar');
 cek('notifikasi hilang setelah dibaca', notif().length === 0);
 cek('kembali ke halaman awal', await js(DAFTAR, 'kembali();layar') === 'pintu');
