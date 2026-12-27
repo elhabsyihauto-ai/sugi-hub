@@ -103,11 +103,12 @@ await js(DAFTAR, 'pindahTempat("gpt-1","chrome");1'); cek('bertukar tempat', awa
 sh(`am force-stop ${PKG}`); buka(); cek('aplikasi siap lagi', await siap()); cek('akun ChatGPT tetap ada setelah ditutup', await akun() === 'ChatGPT 1/chrome/true,ChatGPT 2/app/false,ChatGPT 3/edge/false', await akun());
 await js(DAFTAR, '$("pintuGpt").click();$("skillGpt").click();detailGpt("sugi-horor");1'); await ketuk('[data-a=buka]'); cek('bertanya akun yang mana', await js(DAFTAR, 'document.querySelectorAll("#d .r").length') === 3); potret('gptpilih'); await ketuk('[data-a=tutup]');
 await js(DAFTAR, 'pindah("pintu");$("pintuStudio").click();1'); await tidur(4); if (adaChrome) { const {u, info} = await tabChrome('https://gemini.google.com/share/7357bcc38138'); cek('pintu Sugi Studio membuka Canvas di Chrome', u, info); } buka(); await tidur(2);
-// CapCut dan Claude belum terpasang di Android virtual ini.
+// CapCut, Suno, ElevenLabs, dan Claude belum terpasang di Android virtual ini.
 await js(DAFTAR, 'S.bukaCapcut();1'); await tidur(4); if (adaChrome) { const {u, info} = await tabChrome('https://play.google.com/store/apps/details?id=com.lemon.lvoverseas'); cek('CapCut belum ada: diarahkan ke Play Store', u, info); } buka(); await tidur(2);
 await js(DAFTAR, 'S.bukaClaude();1'); await tidur(4); if (adaChrome) { const {u, info} = await tabChrome('https://claude.ai/'); cek('Claude belum ada: claude.ai terbuka', u, info); } buka(); await tidur(2);
+for (const [n, u0] of [['Suno', 'https://suno.com/'], ['Eleven', 'https://elevenlabs.io/']]) { await js(DAFTAR, `S.buka${n}();1`); await tidur(4); if (adaChrome) { const {u, info} = await tabChrome(u0); cek(`${n} belum ada: situsnya terbuka`, u, info); } buka(); await tidur(2); }
 const ikon = '<action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/><category android:name="android.intent.category.DEFAULT"/>';
-for (const [n, paket] of [['Capcut', 'com.lemon.lvoverseas'], ['Claude', 'com.anthropic.claude']]) { pasangTiruan(paket, ikon); await js(DAFTAR, `$("pintu${n}").click();1`); await tidur(3); cek(`${n} terpasang: aplikasinya terbuka`, depan().includes(paket), depan().slice(0, 120)); buka(); await tidur(2); }
+for (const [n, paket] of [['Capcut', 'com.lemon.lvoverseas'], ['Suno', 'com.suno.android'], ['Eleven', 'io.elevenlabs.coreapp'], ['Claude', 'com.anthropic.claude']]) { pasangTiruan(paket, ikon); await js(DAFTAR, `$("pintu${n}").click();1`); await tidur(3); cek(`${n} terpasang: aplikasinya terbuka`, depan().includes(paket), depan().slice(0, 120)); buka(); await tidur(2); }
 cek('masuk ke Terakhir dipakai', await js(DAFTAR, 'JSON.stringify(ingat("terakhir-gpt"))') === '["sugi-horor","sugi-model-baju"]');
 await js(DAFTAR, '$("gptKeFlow").click();1'); cek('tombol ke Google Flow', await js(DAFTAR, 'layar') === 'flow');
 await js(DAFTAR, 'kembali();keAwal();bukaSkill("");1');

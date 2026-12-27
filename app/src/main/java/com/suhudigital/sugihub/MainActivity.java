@@ -340,6 +340,8 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void bukaCapcut() { runOnUiThread(() -> { if (!bukaAplikasi("com.lemon.lvoverseas")) { pesan("CapCut belum terpasang."); bukaLuar(Uri.parse(PLAY + "com.lemon.lvoverseas")); } }); }
         @JavascriptInterface public void bukaClaude() { runOnUiThread(() -> { if (!bukaAplikasi("com.anthropic.claude")) bukaLuar(Uri.parse("https://claude.ai/")); }); }
+        @JavascriptInterface public void bukaSuno() { runOnUiThread(() -> { if (!bukaAplikasi("com.suno.android")) bukaLuar(Uri.parse("https://suno.com/")); }); }
+        @JavascriptInterface public void bukaEleven() { runOnUiThread(() -> { if (!bukaAplikasi("io.elevenlabs.coreapp")) bukaLuar(Uri.parse("https://elevenlabs.io/")); }); }
         @JavascriptInterface public void masukGoogle() { runOnUiThread(() -> bukaChrome(Uri.parse("https://accounts.google.com/AddSession"), "masuk")); }
         private String potong(String t, int n) { t = t.trim(); return t.length() > n ? t.substring(0, n) : t; }
         private void segar() { runOnUiThread(() -> { js("segar()"); gambarTab(); }); }

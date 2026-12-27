@@ -15,6 +15,8 @@
     <queries>
         <package android:name="com.lemon.lvoverseas" />
         <package android:name="com.anthropic.claude" />
+        <package android:name="com.suno.android" />
+        <package android:name="io.elevenlabs.coreapp" />
     </queries>
     <application
         android:label="@string/nama_aplikasi"
