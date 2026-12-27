@@ -43,6 +43,8 @@ jobs:
       - name: Catatan Android virtual
         if: failure()
         run: |
-          tail -30 emulator.log
+          tail -40 emulator.log
+          pgrep -af qemu | cut -c1-200 || echo 'proses Android virtual sudah tidak ada'
+          free -m; df -h / | tail -1; sudo dmesg | grep -iE 'oom|killed|segfault|kvm' | tail -10 || true
           timeout 20 adb logcat -d -b crash | tail -60 || true
           timeout 20 adb logcat -d -s SugiParalel | tail -30 || true

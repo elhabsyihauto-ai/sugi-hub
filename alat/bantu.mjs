@@ -8,7 +8,7 @@ export const adb = (...a) => {
     try { return jalan(a); } catch (e) {
       if (i > 3 || !/error: (closed|device offline|device still)|no devices/.test(String(e.stderr))) throw e;
       console.log('  sambungan adb terputus, diulang:', a.join(' ').slice(0, 80));
-      execFileSync('sleep', ['3']); execFileSync('timeout', ['60', 'adb', 'wait-for-device']);
+      execFileSync('sleep', ['3']); try { execFileSync('timeout', ['60', 'adb', 'wait-for-device']); } catch { console.log('GAGAL Android virtual mati, bukan aplikasinya'); process.exit(3); }
       try { console.log('  lama menyala (detik):', jalan(['shell', 'cat /proc/uptime']).trim()); } catch { /* dicoba lagi */ }
     }
   }
