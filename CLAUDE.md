@@ -30,6 +30,8 @@ Pemilik proyek pemula dan bekerja dari HP. Jawab dalam bahasa Indonesia sederhan
 - Nomor versi tampil di halaman awal. Tombol "Versi baru" muncul bila nomor rilis terbaru di GitHub (`releases/latest`, `Konten.rilisTerbaru`) lebih besar dari versi terpasang; pengguna mengunduh dan memasang sendiri. Karena itu nama tag `v1.0.N` dan berkas `SugiParalel-v1.0.N.apk` jangan diubah.
 - Sebelum merilis perubahan di `app/`: unggah dengan `[skip ci]`, jalankan workflow "Uji di Android virtual", baru jalankan "Rakit APK".
 
+- Versi Windows (`windows/`, Electron): tampilannya disalin dari `app/src/main/assets` oleh `siapkan.mjs`, yang mengganti kalimat khusus HP dan **berhenti bila kalimat di versi HP berubah** (sesuaikan daftarnya di sana). `pc.js` = penyesuaian kecil, `utama.js` = pengganti MainActivity. Tiap akun Muse = satu `partition` di dalam aplikasi; tiap akun Flow dan ChatGPT = Chrome asli dengan `--user-data-dir` sendiri (folder `ruang/`), tanpa pengendali apa pun; pintu lain memakai Chrome sehari-hari. Rakit lewat workflow "Rakit Windows" (`terbit=true` untuk menerbitkan prarilis `windows-v0.1.N`). **Rilis Windows wajib `--latest=false`**, karena `releases/latest` dipakai tombol versi baru di HP. Penjaganya `windows/uji.mjs` dan `windows/uji-rakit.mjs`.
+
 - Induk tema Android harus tetap `Light`: WebView Muse mengikuti terang/gelapnya.
 
 ## Aturan

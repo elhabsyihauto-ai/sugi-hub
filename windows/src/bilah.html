@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Bilah akun</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'">
+<style>
+*{box-sizing:border-box}body{margin:0;height:100vh;overflow:hidden;background:#0e0b07;color:#fbf8f4;font:15px/1.3 "Segoe UI",system-ui,sans-serif;display:grid;grid-template-rows:56px 30px;border-bottom:1px solid #7a5c26}
+button{font:inherit;color:inherit;cursor:pointer;height:40px;border-radius:20px;border:1px solid #7a5c26;background:#221a0f;padding:0 16px;white-space:nowrap}button:hover{filter:brightness(1.25)}:focus-visible{outline:2px solid #ffd873}
+#atas{display:flex;align-items:center;gap:8px;padding:0 10px;min-width:0}#tab{display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none}
+#tab [aria-current=true]{background:linear-gradient(135deg,#d9971c,#ffd873);color:#231602;font-weight:700;border:0}
+#info{padding:0 16px;color:#d9c9a8;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#info.p{color:#ffd873;font-weight:600}
+</style></head><body>
+<div id="atas"><button data-a="daftar" title="Kembali ke daftar akun">⌂ Daftar akun</button><button data-a="mundur" title="Halaman sebelumnya" aria-label="Halaman sebelumnya">←</button><button data-a="ulang" title="Muat ulang" aria-label="Muat ulang">⟳</button><div id="tab"></div><button data-a="tambah" title="Tambah akun" aria-label="Tambah akun">+</button><button data-a="skill">🧠 Skill</button></div>
+<div id="info" role="status"></div><script src="bilah.js"></script></body></html>

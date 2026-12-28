@@ -1,0 +1,161 @@
+// Menguji aplikasi Windows. Muse, server kode, dan (di Linux) Chrome memakai tiruan. Di Windows Chrome-nya asli.
+import {_electron} from 'playwright-core';
+import {createServer} from 'node:http';
+import {chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {tmpdir} from 'node:os';
+import {dirname, join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import electron from 'electron';
+const sini = dirname(fileURLToPath(import.meta.url)), win = process.platform === 'win32', gambar = join(sini, 'gambar');
+mkdirSync(gambar, {recursive: true});
+const data = mkdtempSync(join(tmpdir(), 'sugi-')), catat = join(data, 'chrome.txt'), palsu = join(data, 'chrome.sh');
+writeFileSync(palsu, `#!/bin/bash\nprintf '%s\\t' "$@" >> '${catat}'; echo >> '${catat}'\nfor a in "$@"; do case $a in --user-data-dir=*) mkdir -p "\${a#*=}"; echo x > "\${a#*=}/login";; esac; done\n`);
+if (!win) chmodSync(palsu, 0o755);
+let gagal = 0;
+const tidur = d => new Promise(y => setTimeout(y, d * 1000));
+const cek = (n, ok, k = '') => { if (!ok) gagal++; console.log(ok ? 'OK   ' : 'GAGAL', n, ok ? '' : String(k).slice(0, 600)); };
+const tunggu = async (f, d = 15) => { for (let i = 0; i < d * 4; i++) { try { const r = await f(); if (r) return r; } catch { /* belum */ } await tidur(.25); } return false; };
+
+let kodeAda = ['SUGI-UJI1-UJI1'], serverMati = false;
+createServer((q, r) => { let b = ''; q.on('data', x => b += x).on('end', () => { if (serverMati) { r.writeHead(500); return r.end(); } r.end(JSON.stringify(kodeAda.includes(JSON.parse(b).k) ? [{nama: 'Uji'}] : [])); }); }).listen(8787, '127.0.0.1');
+
+const HAL = `<!doctype html><title>Muse tiruan</title><body><p id=s></p><button onclick="document.cookie='masuk=${'${Date.now()}'};max-age=99999;path=/;secure';t()">Login</button><a id=luar href="https://contoh.test/x">luar</a><a id=popup target=_blank href="https://facebook.com/masuk">fb</a><a id=unduh download="foto.txt" href="data:text/plain,halo">u</a><div id=k contenteditable style="min-height:60px;border:1px solid"></div><script>function t(){s.textContent=/masuk/.test(document.cookie)?'SUDAH':'BELUM'}t()</script>`;
+async function mulai() {
+  const a = await _electron.launch({executablePath: electron, args: [...(win ? [] : ['--no-sandbox']), '--use-fake-device-for-media-stream', sini], env: {...process.env, SUGI_DATA: join(data, 'profil'), ...(win ? {} : {SUGI_BROWSER: palsu})}});
+  await a.evaluate(({session, shell, app}, hal) => {
+    globalThis.luar = [];
+    shell.openExternal = async u => { luar.push(u); };
+    shell.showItemInFolder = () => {};
+    globalThis.siap = globalThis.siap || new Set();
+    globalThis.tiru = s => { if (siap.has(s)) return; siap.add(s); s.protocol.handle('https', () => new Response(hal, {headers: {'content-type': 'text/html'}})); };
+    app.on('session-created', s => { if (s !== session.defaultSession) tiru(s); });
+  }, HAL);
+  const h = await tunggu(async () => { for (const w of a.windows()) if (w.url().endsWith('index.html')) return w; });
+  await h.waitForFunction(() => document.getElementById('versi').textContent || !document.getElementById('kunci').hidden);
+  return {a, h};
+}
+const hal = async (a, akhir) => tunggu(async () => a.windows().find(w => w.url().includes(akhir)));
+/** Halaman Muse yang sedang tampak, dijalankan dari proses utama. */
+const muse = (a, kode) => a.evaluate(({webContents, BrowserWindow}, kode) => {
+  const v = BrowserWindow.getAllWindows().find(w => !w.isDestroyed() && !w.webContents?.isDestroyed() && w.webContents?.getURL().startsWith('sugi:')).contentView.children.find(x => x.getVisible() && x.webContents?.getURL().startsWith('https://muse.ai'));
+  return v ? v.webContents.executeJavaScript(kode, true) : null;
+}, kode);
+const chrome = () => win
+  ? execFileSync('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | % { $_.CommandLine } | ? { $_ -notmatch '--type=' }"], {encoding: 'utf8'}).split(/\r?\n/).filter(Boolean)
+  : existsSync(catat) ? readFileSync(catat, 'utf8').trim().split('\n') : [];
+const foto = async (h, n) => h.screenshot({path: join(gambar, n + '.png')});
+const klik = (h, s) => h.locator(s).first().click();
+const lewat = async h => { if (await h.evaluate(() => document.getElementById('dlg').open)) await h.evaluate(() => document.getElementById('dlg').close()); };
+
+let {a, h} = await mulai();
+const galat = []; h.on('pageerror', e => galat.push(e.message));
+// ---------- Kode member ----------
+cek('terkunci sebelum ada kode', await h.isVisible('#kunci') && !await h.isVisible('#pintu'));
+await foto(h, 'kunci');
+await h.fill('#kode', 'salah'); await klik(h, '#bukaKunci');
+cek('kode salah ditolak', await tunggu(async () => (await h.textContent('#salahKode')).includes('tidak ditemukan')) && await h.isVisible('#kunci'));
+serverMati = true; await klik(h, '#bukaKunci');
+cek('server gangguan: pesannya soal internet', await tunggu(async () => (await h.textContent('#salahKode')).includes('Cek internet')));
+serverMati = false;
+await h.fill('#kode', 'sugi-uji1-uji1'); await klik(h, '#bukaKunci');
+cek('kode benar membuka halaman awal', await tunggu(() => h.isVisible('#pintuStudio')));
+cek('delapan pintu', await h.locator('.dua button').count() === 8);
+cek('gambar termuat', await h.evaluate(async () => (await Promise.all([...document.querySelectorAll('#pintu .dua button')].map(b => { const u = getComputedStyle(b).backgroundImage.match(/url\("(.+?)"\)/)?.[1] || b.querySelector('img').src; return new Promise(y => { const i = new Image(); i.onload = () => y(i.naturalWidth > 0); i.onerror = () => y(false); i.src = u; }); }))).every(Boolean)));
+await tidur(1); await foto(h, 'pintu');
+cek('tidak ada yang melebar', await h.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+// ---------- Muse ----------
+await klik(h, '#pintuMuse'); await klik(h, '#tambah');
+cek('Muse 1 terbuka', await tunggu(async () => await muse(a, 's.textContent') === 'BELUM'));
+await muse(a, 'document.querySelector("button").click()');
+cek('Muse 1 login', await muse(a, 's.textContent') === 'SUDAH');
+const b = await hal(a, 'bilah.html');
+await klik(b, '[data-a=tambah]');
+cek('Muse 2 punya login terpisah', await tunggu(async () => await b.locator('#tab button').count() === 2 && await muse(a, 's.textContent') === 'BELUM'));
+await foto(b, 'bilah');
+await muse(a, 'luar.click()');
+cek('situs lain dibuka di browser, bukan di dalam', await tunggu(async () => (await a.evaluate(() => luar)).includes('https://contoh.test/x')) && await muse(a, 's.textContent') === 'BELUM');
+await muse(a, 'popup.click()');
+cek('jendela login Facebook terbuka di akun yang sama', await tunggu(() => a.evaluate(({BrowserWindow, session}) => { const w = BrowserWindow.getAllWindows().find(w => w.webContents?.getURL().startsWith('https://facebook.com')); if (!w) return false; const beda = w.webContents.session !== session.defaultSession; w.close(); return beda; })));
+cek('tidak ada jembatan di halaman Muse', await muse(a, 'typeof SugiHub+typeof require+typeof Bilah') === 'undefinedundefinedundefined');
+const agen = await muse(a, 'navigator.userAgent');
+cek('tidak menyamar sebagai browser', /Electron/.test(agen), agen);
+const mik = await muse(a, `(async()=>{const p=async o=>{try{window.rekam=await navigator.mediaDevices.getUserMedia(o);return 'ya'}catch(e){return e.name}};return await p({video:true})+'|'+await p({audio:true,video:true})+'|'+await p({audio:true})})()`);
+cek('mikrofon Muse diizinkan, kamera ditolak', mik === 'NotAllowedError|NotAllowedError|ya', mik);
+await b.locator('#tab button').first().click(); await tidur(1); await b.locator('#tab button').nth(1).click();
+cek('rekaman berhenti saat pindah akun', await muse(a, 'rekam.getTracks()[0].readyState') === 'ended');
+await klik(b, '[data-a=skill]');
+cek('tombol Skill membuka daftar untuk Muse 2', await tunggu(async () => (await h.textContent('#untuk')) === 'Untuk Muse 2'));
+await foto(h, 'skill');
+const skill = await h.evaluate(() => { const x = K.skill[0]; return {id: x.id, teks: x.teks}; });
+await klik(h, `[data-s="${skill.id}"]`); await klik(h, '[data-a=pasang]');
+const huruf = t => t.replace(/\s/g, '').length;
+cek('skill terisi utuh di kolom chat', await tunggu(async () => Math.abs(huruf(await muse(a, 'k.innerText') || '') - huruf(skill.teks)) < 5), huruf(await muse(a, 'k.innerText') || '') + ' dari ' + huruf(skill.teks));
+cek('pemasangan tercatat', await tunggu(() => h.evaluate(id => { muat(); return D.akun[1].pasang[id]; }, skill.id)));
+await klik(b, '[data-a=daftar]');
+cek('kembali ke daftar, dua akun', await tunggu(async () => await h.isVisible('#awal') && await h.locator('#akun .kartu').count() === 2));
+await foto(h, 'muse');
+// ---------- Flow ----------
+await klik(h, '[data-mundur]'); await klik(h, '#pintuFlow');
+cek('tombol login gabungan disembunyikan', !await h.isVisible('#masukGoogle'));
+for (const e of ['satu@gmail.com', 'dua@gmail.com']) { await klik(h, '#tambahFlow'); await h.fill('#fEmail', e); await klik(h, '#d [data-a=simpan]'); }
+await foto(h, 'flow');
+for (const i of [0, 1]) { await h.locator('#akunFlow .buka').nth(i).click(); await tidur(win ? 5 : 1); }
+let c = await tunggu(() => { const l = chrome().filter(x => /ruang[\\/]+flow-/.test(x)); return l.length === 2 && l; }, 40) || chrome();
+const ruang = l => l.map(x => x.match(/ruang[\\/]+([a-z]+-[a-z0-9]+)/)?.[1]);
+cek('dua akun Flow = dua ruang Chrome berbeda', c.length === 2 && new Set(ruang(c)).size === 2, c.join('\n'));
+cek('alamat Flow memuat emailnya', c.some(x => x.includes('labs.google/fx/tools/flow?authuser=satu%40gmail.com')), c.join('\n'));
+cek('Chrome tanpa pengendali', !c.some(x => /remote-debugging|enable-automation/.test(x)));
+const f1 = ruang(c).find(Boolean), jalur = join(data, 'profil', 'ruang');
+cek('ruang Chrome benar-benar dibuat', existsSync(join(jalur, f1)));
+// ---------- ChatGPT ----------
+await klik(h, '[data-mundur] >> visible=true'); await klik(h, '#pintuGpt');
+for (let i = 0; i < 3; i++) { await klik(h, '#tambahGpt'); await lewat(h); }
+cek('bisa lebih dari 3 akun ChatGPT', await h.locator('#akunGpt .kartu').count() === 4);
+await foto(h, 'gpt');
+await h.locator('#akunGpt [data-menu]').nth(1).click();
+cek('menu tidak menawarkan ganti tempat', await h.locator('#d [data-a=tempat]').count() === 0); await lewat(h);
+await h.locator('#akunGpt .buka').nth(1).click();
+cek('akun ChatGPT 2 punya ruang sendiri', await tunggu(() => chrome().some(x => /ruang[\\/]+gpt-/.test(x) && x.includes('https://chatgpt.com/')), 40));
+await klik(h, '#skillGpt'); const s8 = await h.evaluate(() => ({id: G[0].id, teks: G[0].teks}));
+await klik(h, `[data-s="${s8.id}"]`); await klik(h, '#d [data-a=buka]'); await klik(h, '#d [data-a="0"]');
+await tunggu(() => chrome().some(x => x.includes('?q=')), 30);
+const q = chrome().find(x => x.includes('?q='))?.match(/\?q=([^\s"]+)/)?.[1] || '';
+cek('teks skill utuh di alamat ChatGPT', decodeURIComponent(q) === s8.teks, q.slice(0, 200));
+cek('teks juga disalin', (await a.evaluate(({clipboard}) => clipboard.readText())).replace(/\r/g, '') === s8.teks);
+// ---------- Pintu lain ----------
+await h.evaluate(() => { pindah('pintu'); segar(); });
+if (!win) for (const [n, u] of [['Studio', 'https://gemini.google.com/share/'], ['Suno', 'https://suno.com/'], ['Eleven', 'https://elevenlabs.io/'], ['Claude', 'https://claude.ai/'], ['Capcut', 'https://www.capcut.com/']]) {
+  await klik(h, '#pintu' + n);
+  cek('pintu ' + n, await tunggu(() => { const x = chrome().at(-1); return x.startsWith(u); }), chrome().at(-1));
+}
+await klik(h, '#pintu [data-kabar]');
+cek('kabar tampil tanpa tombol APK', await h.locator('#isiKabar .kb').count() > 0 && !await h.evaluate(() => KB.some(x => /\.apk$/.test(x.tautan || ''))));
+await foto(h, 'kabar');
+cek('tidak ada galat', !galat.length, galat.join('\n'));
+// ---------- Tutup lalu buka lagi ----------
+if (win) try { execFileSync('taskkill', ['/F', '/IM', 'chrome.exe']); } catch { /* sudah tutup */ }
+await tidur(3); await a.close();
+({a, h} = await mulai());
+cek('kode dan akun tetap ada setelah ditutup', await h.isVisible('#pintu') && await h.evaluate(() => D.akun.length + '/' + F.length + '/' + P.length) === '2/2/4');
+await klik(h, '#pintuMuse'); await h.locator('#akun .buka').first().click();
+cek('login Muse 1 tetap ada', await tunggu(async () => await muse(a, 's.textContent') === 'SUDAH'));
+await klik(await hal(a, 'bilah.html'), '[data-a=daftar]');
+await h.locator('#akun [data-menu]').first().click(); await klik(h, '#d [data-a=hapus]'); await klik(h, '#d [data-a=ya]');
+const profil = JSON.parse(readFileSync(join(data, 'profil', 'sugi.json')));
+cek('akun Muse terhapus', await h.locator('#akun .kartu').count() === 1 && profil.akun.length === 1);
+cek('loginnya ikut terhapus', await tunggu(() => JSON.parse(readFileSync(join(data, 'profil', 'sugi.json'))).hapusSesi.length === 0));
+await h.evaluate(() => { pindah('flow'); segar(); });
+await h.locator('#akunFlow [data-menu]').first().click(); await klik(h, '#d [data-a=hapus]'); await klik(h, '#d [data-a=ya]');
+const f0 = profil.flow && JSON.parse(profil.flow);
+cek('ruang Chrome akun yang dihapus hilang, yang lain tetap', await tunggu(() => !existsSync(join(jalur, f0[0].id)), 10) && existsSync(join(jalur, f0[1].id)));
+// ---------- Kode dicabut admin ----------
+const basi = async () => { await a.close(); const f = join(data, 'profil', 'sugi.json'), d = JSON.parse(readFileSync(f)); d.kodeWaktu = 1; writeFileSync(f, JSON.stringify(d)); ({a, h} = await mulai()); await tidur(2); };
+serverMati = true; await basi();
+cek('server mati: aplikasi tetap terbuka', !await h.evaluate(() => S.terkunci()) && await h.isVisible('#pintu'));
+serverMati = false; kodeAda = []; await basi();
+cek('kode dicabut: terkunci lagi', await tunggu(() => h.isVisible('#kunci')));
+cek('akun tidak ikut terhapus', JSON.parse(readFileSync(join(data, 'profil', 'sugi.json'))).akun.length === 1);
+await a.close();
+console.log(gagal ? `\n${gagal} GAGAL` : '\nSemua lulus');
+process.exit(gagal ? 1 : 0);

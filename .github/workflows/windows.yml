@@ -1,0 +1,53 @@
+name: Rakit Windows
+on:
+  workflow_dispatch:
+    inputs:
+      terbit:
+        description: Terbitkan sebagai versi percobaan bila semua uji lulus. Tidak memengaruhi tombol versi baru di HP.
+        type: boolean
+        default: false
+permissions:
+  contents: read
+defaults:
+  run: { shell: bash, working-directory: windows }
+jobs:
+  uji:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: windows/package-lock.json }
+      - run: npm ci
+      - run: npm run siapkan && npm run uji
+  rakit:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: windows/package-lock.json }
+      - run: npm ci
+      - run: npm run siapkan
+        env:
+          SUGI_SERVER_WAJIB: ya
+          SUGI_SERVER: ${{ secrets.SUGI_SERVER }}
+          SUGI_SERVER_KUNCI: ${{ secrets.SUGI_SERVER_KUNCI }}
+      - run: npm run rakit -- -c.extraMetadata.version=0.1.${{ github.run_number }}
+      - run: ls -l hasil/*.exe
+      - run: npm run uji-rakit
+      - uses: actions/upload-artifact@v4
+        with: { name: pemasang, path: windows/hasil/SugiParalel-Windows-*.exe, retention-days: 7, compression-level: 0 }
+  terbit:
+    if: inputs.terbit
+    needs: [uji, rakit]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: pemasang, path: windows }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          N: ${{ github.run_number }}
+        # Selalu --latest=false: releases/latest dipakai tombol versi baru di HP, jadi harus tetap menunjuk APK.
+        run: gh release create "windows-v0.1.$N" SugiParalel-Windows-*.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "Sugi Paralel Windows v0.1.$N (percobaan)" --notes "Sedang dicoba. Belum untuk dibagikan."

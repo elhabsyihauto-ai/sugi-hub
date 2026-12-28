@@ -1,0 +1,33 @@
+{
+  "name": "sugi-paralel",
+  "productName": "Sugi Paralel",
+  "version": "0.1.0",
+  "description": "Sugi Paralel untuk Windows",
+  "author": "Suhu Digital",
+  "private": true,
+  "main": "src/utama.js",
+  "scripts": {
+    "siapkan": "node siapkan.mjs",
+    "uji": "node uji.mjs",
+    "uji-rakit": "node uji-rakit.mjs",
+    "rakit": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "^26.0.0",
+    "playwright-core": "^1.50.0"
+  },
+  "build": {
+    "appId": "com.suhudigital.sugiparalel",
+    "files": ["src/**", "isi/**", "package.json"],
+    "directories": { "output": "hasil" },
+    "electronLanguages": ["id", "en-US"],
+    "win": { "icon": "ikon.png" },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "SugiParalel-Windows-v${version}.exe"
+    }
+  }
+}

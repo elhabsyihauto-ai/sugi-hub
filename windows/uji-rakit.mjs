@@ -1,0 +1,43 @@
+// Memeriksa hasil rakitan di Windows: dipasang seperti member, dibuka, bertanya ke server kode yang asli, lalu membuka Muse yang asli (tanpa login).
+import {_electron} from 'playwright-core';
+import {execFileSync} from 'node:child_process';
+import {existsSync, mkdirSync, readdirSync, writeFileSync} from 'node:fs';
+import {join, resolve} from 'node:path';
+const E = process.env, tidur = d => new Promise(y => setTimeout(y, d * 1000));
+let gagal = 0;
+const cek = (n, ok, k = '') => { if (!ok) gagal++; console.log(ok ? 'OK   ' : 'GAGAL', n, ok ? '' : String(k).slice(0, 500)); };
+const tunggu = async (f, d) => { for (let i = 0; i < d * 2; i++) { try { const r = await f(); if (r) return r; } catch { /* belum */ } await tidur(.5); } return false; };
+const gambar = (n, b) => b.toString('base64').match(/.{1,3000}/g).forEach((x, i) => console.log('GAMBAR', n, i, x));
+
+const pemasang = resolve('hasil', readdirSync('hasil').find(f => /^SugiParalel-Windows-.*\.exe$/.test(f)));
+execFileSync(pemasang, ['/S'], {timeout: 120000});
+const daftar = join(E.LOCALAPPDATA, 'Programs');
+const exe = await tunggu(() => { for (const d of readdirSync(daftar)) { const f = join(daftar, d, 'Sugi Paralel.exe'); if (existsSync(f)) return f; } }, 60);
+cek('terpasang tanpa izin admin', exe, readdirSync(daftar).join());
+const buka = async () => {
+  const a = await _electron.launch({executablePath: exe});
+  const h = await tunggu(async () => a.windows().find(w => w.url().endsWith('index.html')), 30);
+  return {a, h};
+};
+let {a, h} = await buka();
+cek('terkunci saat pertama dibuka', await tunggu(() => h.isVisible('#kunci'), 20));
+await h.fill('#kode', 'KODE-YANG-TIDAK-ADA'); await h.click('#bukaKunci');
+cek('server kode asli menjawab', await tunggu(async () => (await h.textContent('#salahKode')).includes('tidak ditemukan'), 30), await h.textContent('#salahKode'));
+const profil = await a.evaluate(({app}) => app.getPath('userData'));
+await a.close();
+mkdirSync(profil, {recursive: true});
+writeFileSync(join(profil, 'sugi.json'), JSON.stringify({kode: 'UJI-RAKIT', kodeWaktu: Date.now()}));
+({a, h} = await buka());
+cek('halaman awal terbuka', await tunggu(() => h.isVisible('#pintuStudio'), 20));
+await tidur(2); gambar('awal', await h.screenshot({type: 'jpeg', quality: 70}));
+await h.evaluate(() => { S.tambah(); });
+const muse = f => a.evaluate(async ({BrowserWindow}, f) => {
+  const v = BrowserWindow.getAllWindows()[0].contentView.children.at(-1).webContents;
+  return f ? (await v.capturePage()).toJPEG(75).toString('base64') : {u: v.getURL(), j: v.getTitle(), t: v.isLoading() ? '' : (await v.executeJavaScript('document.body.innerText')).slice(0, 700)};
+}, f);
+const m = await tunggu(async () => { const x = await muse(); return x.t.trim().length > 20 && x; }, 45);
+console.log('MUSE', JSON.stringify(m || await muse().catch(String)));
+await tidur(4); gambar('muse', Buffer.from(await muse(true), 'base64'));
+await a.close();
+console.log(gagal ? `${gagal} GAGAL` : 'Semua lulus');
+process.exit(gagal ? 1 : 0);
