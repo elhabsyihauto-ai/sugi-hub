@@ -1,5 +1,5 @@
 'use strict';
-const {app, BrowserWindow, WebContentsView, Menu, Notification, Tray, clipboard, dialog, ipcMain, nativeImage, net, protocol, session, shell, View} = require('electron');
+const {app, BrowserWindow, WebContentsView, Menu, Notification, Tray, clipboard, dialog, ipcMain, nativeImage, net, protocol, session, shell, systemPreferences, View} = require('electron');
 const fs = require('node:fs'), path = require('node:path'), {randomUUID} = require('node:crypto'), {pathToFileURL} = require('node:url');
 const Simpanan = require('./simpanan'), Konten = require('./konten'), Chrome = require('./chrome'), Pemasang = require('./pemasang'), Pembaruan = require('./pembaruan');
 
@@ -7,6 +7,8 @@ const MUSE = 'https://muse.ai/', FLOW = 'https://labs.google/fx/tools/flow', CHA
 /** Situs yang dibuka di dalam aplikasi. Selain ini dibuka di browser. */
 const DALAM = ['muse.ai', 'meta.com', 'meta.ai', 'facebook.com', 'instagram.com'];
 const TINGGI_BILAH = 87, MAKS_HIDUP = 3, JARAK_KODE = 12 * 3600e3;
+/** Akun yang sedang dibuka saat aplikasi tertutup dibuka lagi, selama belum lewat dari ini. Sama dengan versi Android. */
+const BATAS_PULIH = 15 * 60e3;
 
 if (!app.isPackaged && process.env.SUGI_DATA) app.setPath('userData', process.env.SUGI_DATA);
 if (!app.requestSingleInstanceLock()) app.exit();
@@ -94,6 +96,15 @@ function menuKlikKanan(wc) {
     if (m.length) Menu.buildFromTemplate(m).popup();
   });
 }
+const mikDiblokir = () => ['denied', 'restricted'].includes(systemPreferences.getMediaAccessStatus?.('microphone'));
+let menunjukkanMik = false;
+async function petunjukMik() {
+  if (menunjukkanMik) return;
+  menunjukkanMik = true;
+  const {response} = await tanya({message: 'Mikrofon diblokir oleh Windows', detail: 'Klik Buka Pengaturan, lalu nyalakan "Microphone access" dan "Let desktop apps access your microphone". Setelah itu klik lagi tombol mikrofon di Muse.', buttons: ['Buka Pengaturan', 'Nanti'], cancelId: 1});
+  menunjukkanMik = false;
+  if (response === 0) shell.openExternal('ms-settings:privacy-microphone').catch(() => {});
+}
 const disiapkan = new Set();
 function siapkanSesi(id) {
   const s = sesi(id);
@@ -102,7 +113,12 @@ function siapkanSesi(id) {
   // Mikrofon: hanya suara, hanya https://muse.ai, hanya akun yang sedang terbuka. Selain itu ditolak.
   const suara = asal => { try { return new URL(asal).origin === 'https://muse.ai' && tampak().includes(id) && jendela.isVisible() && !jendela.isMinimized(); } catch { return false; } };
   const ringan = ['fullscreen', 'clipboard-sanitized-write'];
-  s.setPermissionRequestHandler((wc, izin, jawab, d) => jawab(izin === 'media' ? d.mediaTypes?.length === 1 && d.mediaTypes[0] === 'audio' && suara(d.securityOrigin || d.requestingUrl) : ringan.includes(izin) && boleh(d.requestingUrl)));
+  s.setPermissionRequestHandler((wc, izin, jawab, d) => {
+    if (izin !== 'media') return jawab(ringan.includes(izin) && boleh(d.requestingUrl));
+    const ya = d.mediaTypes?.length === 1 && d.mediaTypes[0] === 'audio' && suara(d.securityOrigin || d.requestingUrl);
+    if (ya && mikDiblokir()) { jawab(false); return petunjukMik(); }
+    jawab(ya);
+  });
   s.setPermissionCheckHandler((wc, izin, asal, d) => izin === 'media' ? d.mediaType === 'audio' && suara(asal) : ringan.includes(izin) && boleh(asal));
   s.on('will-download', (_, d) => {
     const f = namaBebas(app.getPath('downloads'), d.getFilename());
@@ -213,10 +229,29 @@ function tulisAlamat() {
   bilah.webContents.send('bilah-alamat', (pasangan ? cariAkun(aktif)?.nama + ' · ' : '') + (v.webContents.isLoading() ? '⏳ Memuat ' : '🔒 ') + h);
 }
 function muatUlang() { const v = kini(); if (!v) return; if (v.webContents.getURL()) v.webContents.reload(); else v.webContents.loadURL(MUSE).catch(() => {}); }
+/** Mencatat akun dan halaman yang sedang dibuka. Tidak ditulis ulang bila tidak ada yang berubah. */
+function titipkan() {
+  if (!aktif) return;
+  const t = {aktif, pasangan, halaman: Object.fromEntries(tampak().filter(x => hidup.has(x)).map(x => [x, hidup.get(x).webContents.getURL()]))}, l = catatan.baca('titipan');
+  if (l && Date.now() - l.waktu < 60e3 && JSON.stringify({...l, waktu: 0}) === JSON.stringify({...t, waktu: 0})) return;
+  catatan.tulis('titipan', {...t, waktu: Date.now()});
+}
+function pulihkan() {
+  const t = catatan.baca('titipan');
+  if (!t || aktif || !terbuka() || !cariAkun(t.aktif) || !(Math.abs(Date.now() - t.waktu) < BATAS_PULIH)) return;
+  for (const [x, u] of Object.entries(t.halaman)) jejak.set(x, u);
+  if (t.pasangan?.every(cariAkun)) {
+    pasangan = t.pasangan;
+    aktif = pasangan.find(x => x !== t.aktif);
+    buka(aktif);
+  }
+  buka(t.aktif);
+}
 function keDaftar() {
   giliran++;
   const lama = tampak();
   aktif = pasangan = null;
+  if (catatan.baca('titipan')) catatan.tulis('titipan', null);
   tinggalkan(lama);
   if (!jendela) return;
   js('keAwal()');
@@ -452,9 +487,12 @@ function buatJendela() {
     }
     if (relakan) for (const d of unduhan.keys()) d.cancel();
     relakan = false;
+    if (aktif) { catatan.d.titipan = null; titipkan(); }
     giliran++; aktif = pasangan = null; for (const id of [...hidup.keys()]) lepas(id);
   });
   jendela.on('closed', () => { bilah.webContents?.close(); jendela = bilah = null; if (!notifikasiAktif()) app.quit(); });
+  // Dibuka dari notifikasi: yang ditampilkan kabarnya, bukan akun terakhir.
+  if (!bukaKabar) jendela.webContents.once('did-finish-load', pulihkan);
   jendela.loadURL('sugi://tampilan/index.html');
 }
 async function perbaruiKonten() {
@@ -483,5 +521,5 @@ app.whenReady().then(() => {
   setInterval(perbaruiKonten, 3 * 3600e3);
   setInterval(periksaKode, 3600e3);
   // Login akun yang terbuka disimpan ke PC tiap 2 detik, supaya tidak hilang bila listrik padam.
-  setInterval(() => { for (const x of tampak()) sesi(x).cookies.flushStore().catch(() => {}); }, 2000);
+  setInterval(() => { titipkan(); for (const x of tampak()) sesi(x).cookies.flushStore().catch(() => {}); }, 2000);
 });

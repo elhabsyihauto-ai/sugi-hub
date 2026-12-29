@@ -39,6 +39,11 @@ const muse = f => a.evaluate(async ({BrowserWindow}, f) => {
 const m = await tunggu(async () => { const x = await muse(); return x.t.trim().length > 20 && x; }, 45);
 console.log('MUSE', JSON.stringify(m || await muse().catch(String)));
 await tidur(4); gambar('muse', Buffer.from(await muse(true), 'base64'));
+// Saklar mikrofon Windows yang asli dimatikan sebentar, untuk memastikan aplikasi benar-benar bisa membacanya.
+const saklar = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone', status = () => a.evaluate(({systemPreferences}) => systemPreferences.getMediaAccessStatus('microphone'));
+const atur = v => { for (const k of [saklar, saklar + '\\NonPackaged']) execFileSync('reg', ['add', k, '/v', 'Value', '/d', v, '/f'], {stdio: 'ignore'}); };
+const mik = [await status()]; atur('Deny'); await tidur(1); mik.push(await status()); atur('Allow'); await tidur(1); mik.push(await status());
+cek('saklar mikrofon Windows terbaca', mik[1] === 'denied' && mik[2] === 'granted', mik.join());
 // ---------- Notifikasi, memperbarui, dan menghapus ----------
 const run = () => { try { return execFileSync('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'], {encoding: 'utf8'}); } catch { return ''; } };
 cek('awalnya tidak menyala bersama Windows', !run().includes('Sugi Paralel.exe'), run());

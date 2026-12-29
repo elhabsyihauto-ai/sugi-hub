@@ -85,7 +85,7 @@ await klik(h, '#pintuMuse'); await klik(h, '#tambah');
 cek('Muse 1 terbuka', await tunggu(async () => await muse(a, 's.textContent') === 'BELUM'));
 await muse(a, 'document.querySelector("button").click()');
 cek('Muse 1 login', await muse(a, 's.textContent') === 'SUDAH');
-const b = await hal(a, 'bilah.html');
+let b = await hal(a, 'bilah.html');
 await klik(b, '[data-a=tambah]');
 cek('Muse 2 punya login terpisah', await tunggu(async () => await b.locator('#tab button').count() === 2 && await muse(a, 's.textContent') === 'BELUM'));
 await foto(b, 'bilah');
@@ -134,6 +134,13 @@ await a.evaluate(({webContents}, id) => webContents.fromId(id).focus(), l.m[0].i
 const pindahSisi = await tunggu(async () => await aktifNama() !== awalAktif, 5);
 cek('klik sisi lain memindahkan yang aktif', pindahSisi, awalAktif);
 await foto(b, 'samping');
+// ---------- Aplikasi mati mendadak ----------
+await diSisi(0, 'history.pushState(0,"","/chat/kiri");0'); await diSisi(1, 'history.pushState(0,"","/chat/kanan");0'); await tidur(2.5);
+const sebelum = await aktifNama();
+a.process().kill('SIGKILL'); await tidur(1.5);
+({a, h} = await mulai()); h.on('pageerror', e => galat.push(e.message)); b = await hal(a, 'bilah.html');
+l = await tunggu(async () => { const x = await letak(); return x.m.length === 2 && x; }) || await letak();
+cek('mati mendadak: dua akun dibuka lagi di halaman yang sama', l.m.length === 2 && await tunggu(async () => await diSisi(0, 'location.pathname') === '/chat/kiri' && await diSisi(1, 'location.pathname') === '/chat/kanan') && await aktifNama() === sebelum, JSON.stringify(l) + await aktifNama() + sebelum);
 await klik(b, '[data-a=tambah]');
 l = await tunggu(async () => { const x = await letak(); return x.m.length === 2 && await b.locator('#tab button').count() === 3 && x; }) || await letak();
 cek('akun ketiga menggantikan sisi yang aktif', l.m.length === 2 && await aktifNama() === 'Muse 3', JSON.stringify(l) + await aktifNama());
@@ -145,6 +152,11 @@ await klik(b, '[data-a=daftar]');
 await h.locator('#akun [data-menu]').nth(2).click(); await klik(h, '#d [data-a=hapus]'); await klik(h, '#d [data-a=ya]');
 await h.locator('#akun .buka').nth(1).click();
 await tunggu(async () => await muse(a, 's.textContent') === 'BELUM');
+// ---------- Mikrofon diblokir Windows ----------
+await a.evaluate(({systemPreferences, dialog}) => { globalThis.asliMik = systemPreferences.getMediaAccessStatus; systemPreferences.getMediaAccessStatus = () => 'denied'; globalThis.tanya = []; dialog.showMessageBox = async (_, o) => { tanya.push(o.message); return {response: 0}; }; });
+const blokir = await muse(a, 'navigator.mediaDevices.getUserMedia({audio:true}).then(()=>"ya",e=>e.name)');
+cek('mikrofon diblokir Windows: ada petunjuk dan tombol ke Pengaturan', blokir === 'NotAllowedError' && await tunggu(async () => await a.evaluate(() => tanya.length === 1 && luar.includes('ms-settings:privacy-microphone'))), blokir);
+await a.evaluate(({systemPreferences}) => { systemPreferences.getMediaAccessStatus = asliMik; });
 await klik(b, '[data-a=skill]');
 cek('tombol Skill membuka daftar untuk Muse 2', await tunggu(async () => (await h.textContent('#untuk')) === 'Untuk Muse 2'));
 await foto(h, 'skill');
@@ -198,6 +210,7 @@ cek('tidak ada galat', !galat.length, galat.join('\n'));
 if (win) try { execFileSync('taskkill', ['/F', '/IM', 'chrome.exe']); } catch { /* sudah tutup */ }
 await tidur(3); await a.close();
 ({a, h} = await mulai());
+cek('kembali ke daftar dulu lalu ditutup: mulai dari halaman awal', await a.evaluate(({BrowserWindow}) => !BrowserWindow.getAllWindows()[0].contentView.children.some(v => v.getVisible())));
 cek('kode dan akun tetap ada setelah ditutup', await h.isVisible('#pintu') && await h.evaluate(() => D.akun.length + '/' + F.length + '/' + P.length) === '2/2/4');
 await klik(h, '#pintuMuse'); await h.locator('#akun .buka').first().click();
 cek('login Muse 1 tetap ada', await tunggu(async () => await muse(a, 's.textContent') === 'SUDAH'));
@@ -240,6 +253,7 @@ cek('kabar baru diberitahukan sekali', await jumlah() === 1 && await a.evaluate(
 await a.evaluate(() => { notif[0].emit('click'); });
 h = await tunggu(async () => a.windows().find(w => w.url().endsWith('index.html')));
 cek('klik notifikasi membuka layar Kabar', await tunggu(async () => await h.isVisible('#kabar') && (await h.textContent('#isiKabar')).includes('Video baru')));
+cek('klik notifikasi: akun terakhir tidak menutupi kabar', await a.evaluate(({BrowserWindow}) => !BrowserWindow.getAllWindows()[0].contentView.children.some(v => v.getVisible())));
 await a.close();
 ({a} = await mulai(true)); await tidur(1.5);
 cek('menyala bersama Windows: tanpa jendela', await a.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows().length === 0 && !!sugiUji.baki()));
