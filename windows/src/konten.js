@@ -9,6 +9,7 @@ function sah(nama, t) {
   try {
     const o = JSON.parse(t);
     if (nama === 'kabar.json') return Array.isArray(o.kabar);
+    if (nama === 'windows.json') return Number.isInteger(o.nomor) && o.nomor >= 0;
     if (!Array.isArray(o.skill) || !o.skill.length) return false;
     if (nama === 'gpt.json') return o.skill.every(x => isi(x.id) && isi(x.teks));
     return isi(o.aturan.teks) && o.skill.every(x => isi(x.id) && isi(x.teks) && isi(x.judul));
@@ -47,4 +48,8 @@ function teksGpt(id, singkat) {
   const x = JSON.parse(baca('gpt.json')).skill.find(s => s.id === id);
   return !x ? null : singkat ? 'Sugi Studio, m' + x.teks.split('\n', 1)[0].trim().slice(1) : x.teks;
 }
-module.exports = {baca, perbarui, cari, studio, teksGpt};
+/** Nomor versi Windows terbaru untuk member (5 untuk v0.1.5). Diubah di konten/windows.json hanya setelah versinya disetujui pemilik. */
+const terbaru = () => JSON.parse(baca('windows.json')).nomor;
+/** Kabar teratas yang berlaku untuk PC; kabar tentang APK dilewati. */
+const kabarAtas = () => JSON.parse(baca('kabar.json')).kabar.find(x => !/\.apk$/.test(x.tautan || '')) || null;
+module.exports = {terbaru, kabarAtas, baca, perbarui, cari, studio, teksGpt};

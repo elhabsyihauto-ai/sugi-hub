@@ -27,6 +27,7 @@
       "oneClick": true,
       "perMachine": false,
       "deleteAppDataOnUninstall": false,
+      "include": "pemasang.nsh",
       "artifactName": "SugiParalel-Windows-v${version}.exe"
     }
   }

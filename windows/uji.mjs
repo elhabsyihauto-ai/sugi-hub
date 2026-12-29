@@ -21,9 +21,15 @@ let kodeAda = ['SUGI-UJI1-UJI1'], serverMati = false;
 createServer((q, r) => { let b = ''; q.on('data', x => b += x).on('end', () => { if (serverMati) { r.writeHead(500); return r.end(); } r.end(JSON.stringify(kodeAda.includes(JSON.parse(b).k) ? [{nama: 'Uji'}] : [])); }); }).listen(8787, '127.0.0.1');
 
 const HAL = `<!doctype html><title>Muse tiruan</title><body><p id=s></p><button onclick="document.cookie='masuk=${'${Date.now()}'};max-age=99999;path=/;secure';t()">Login</button><a id=luar href="https://contoh.test/x">luar</a><a id=popup target=_blank href="https://facebook.com/masuk">fb</a><a id=unduh download="foto.txt" href="data:text/plain,halo">u</a><div id=k contenteditable style="min-height:60px;border:1px solid"></div><script>function t(){s.textContent=/masuk/.test(document.cookie)?'SUDAH':'BELUM'}t()</script>`;
-async function mulai() {
-  const a = await _electron.launch({executablePath: electron, args: [...(win ? [] : ['--no-sandbox']), '--use-fake-device-for-media-stream', sini], env: {...process.env, SUGI_DATA: join(data, 'profil'), ...(win ? {} : {SUGI_BROWSER: palsu})}});
-  await a.evaluate(({session, shell, app}, hal) => {
+// Kabar dan nomor versi tiruan, supaya tidak bergantung pada isi yang sedang tayang.
+let kabar = [{id: 'k1', tanggal: '1', judul: 'Kabar lama', isi: 'x'}];
+const pasok = (a, nomor) => a.evaluate((_, x) => { Object.assign(globalThis.pasokan, x); return sugiUji.perbaruiKonten(); }, {'kabar.json': JSON.stringify({kabar}), 'windows.json': JSON.stringify({nomor})});
+async function mulai(senyap) {
+  const a = await _electron.launch({executablePath: electron, args: [...(win ? [] : ['--no-sandbox']), '--use-fake-device-for-media-stream', sini, ...(senyap ? ['--senyap'] : [])], env: {...process.env, SUGI_DATA: join(data, 'profil'), ...(win ? {} : {SUGI_BROWSER: palsu})}});
+  await a.evaluate(({session, shell, app, Notification}, hal) => {
+    globalThis.notif = []; Notification.prototype.show = function () { notif.push(this); };
+    globalThis.pasokan = {};
+    session.defaultSession.protocol.handle('https', r => { const t = pasokan[r.url.split('/').pop()]; return new Response(t || '', {status: t ? 200 : 404}); });
     globalThis.luar = [];
     shell.openExternal = async u => { luar.push(u); };
     shell.showItemInFolder = () => {};
@@ -31,6 +37,7 @@ async function mulai() {
     globalThis.tiru = s => { if (siap.has(s)) return; siap.add(s); s.protocol.handle('https', () => new Response(hal, {headers: {'content-type': 'text/html'}})); };
     app.on('session-created', s => { if (s !== session.defaultSession) tiru(s); });
   }, HAL);
+  if (senyap) return {a};
   const h = await tunggu(async () => { for (const w of a.windows()) if (w.url().endsWith('index.html')) return w; });
   await h.waitForFunction(() => document.getElementById('versi').textContent || !document.getElementById('kunci').hidden);
   return {a, h};
@@ -149,6 +156,42 @@ await h.evaluate(() => { pindah('flow'); segar(); });
 await h.locator('#akunFlow [data-menu]').first().click(); await klik(h, '#d [data-a=hapus]'); await klik(h, '#d [data-a=ya]');
 const f0 = profil.flow && JSON.parse(profil.flow);
 cek('ruang Chrome akun yang dihapus hilang, yang lain tetap', await tunggu(() => !existsSync(join(jalur, f0[0].id)), 10) && existsSync(join(jalur, f0[1].id)));
+// ---------- Versi baru dan notifikasi ----------
+await h.evaluate(() => { pindah('pintu'); segar(); });
+cek('versi sama: tombol versi baru tersembunyi', !await h.isVisible('#versiBaru'));
+await pasok(a, 7);
+cek('versi lebih baru: tombolnya muncul', await tunggu(async () => (await h.textContent('#versiBaru')).includes('v0.1.7') && h.isVisible('#versiBaru')));
+await klik(h, '#versiBaru'); await foto(h, 'versi'); await klik(h, '#d [data-a=unduh]');
+cek('tombol unduh membuka pemasang Windows', await tunggu(async () => (await a.evaluate(() => luar)).includes('https://github.com/elhabsyihauto-ai/sugi-hub/releases/download/windows-v0.1.7/SugiParalel-Windows-v0.1.7.exe')));
+const jumlah = () => a.evaluate(() => notif.length);
+kabar.unshift({id: 'k2', tanggal: '2', judul: 'Kabar dua', isi: 'x'}); await pasok(a, 7);
+cek('notifikasi mati: tidak ada pemberitahuan', await jumlah() === 0);
+await klik(h, '#ajakNotif');
+cek('notifikasi dinyalakan', await tunggu(async () => !await h.isVisible('#ajakNotif') && await a.evaluate(() => !!sugiUji.baki())));
+await foto(h, 'notif');
+await klik(h, '#pintuMuse'); await h.locator('#akun .buka').first().click(); await tunggu(() => muse(a, '1'));
+await a.evaluate(({BrowserWindow}) => { BrowserWindow.getAllWindows()[0].close(); });
+await tidur(1.5);
+cek('jendela ditutup: aplikasi tetap menunggu, tanpa halaman yang hidup', await a.evaluate(({webContents, BrowserWindow}) => BrowserWindow.getAllWindows().length === 0 && webContents.getAllWebContents().length === 0));
+await pasok(a, 7); cek('kabar yang sama tidak diulang', await jumlah() === 0);
+kabar.unshift({id: 'k3', tanggal: '3', judul: 'APK baru', isi: 'x', tautan: 'https://a.test/b.apk'}); await pasok(a, 7);
+cek('kabar APK tidak diberitahukan di PC', await jumlah() === 0);
+kabar.unshift({id: 'k4', tanggal: '4', judul: 'Video baru', isi: 'Tonton'}); await pasok(a, 7); await pasok(a, 7);
+cek('kabar baru diberitahukan sekali', await jumlah() === 1 && await a.evaluate(() => notif[0].title) === 'Video baru');
+await a.evaluate(() => { notif[0].emit('click'); });
+h = await tunggu(async () => a.windows().find(w => w.url().endsWith('index.html')));
+cek('klik notifikasi membuka layar Kabar', await tunggu(async () => await h.isVisible('#kabar') && (await h.textContent('#isiKabar')).includes('Video baru')));
+await a.close();
+({a} = await mulai(true)); await tidur(1.5);
+cek('menyala bersama Windows: tanpa jendela', await a.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows().length === 0 && !!sugiUji.baki()));
+await a.evaluate(() => { sugiUji.baki().emit('click'); });
+h = await tunggu(async () => a.windows().find(w => w.url().endsWith('index.html')));
+cek('klik ikon kecil membuka aplikasi', await tunggu(() => h.isVisible('#pintu')));
+await a.evaluate(({app}) => { setTimeout(() => app.quit(), 50); }); await tidur(1);
+{ const f = join(data, 'profil', 'sugi.json'), d = JSON.parse(readFileSync(f)); d.notif = false; writeFileSync(f, JSON.stringify(d)); }
+({a, h} = await mulai());
+{ const p = a.process(); await a.evaluate(({BrowserWindow}) => { setTimeout(() => BrowserWindow.getAllWindows()[0].close(), 50); }); cek('notifikasi mati: menutup jendela = keluar', await tunggu(() => p.exitCode !== null, 10)); }
+({a, h} = await mulai());
 // ---------- Kode dicabut admin ----------
 const basi = async () => { await a.close(); const f = join(data, 'profil', 'sugi.json'), d = JSON.parse(readFileSync(f)); d.kodeWaktu = 1; writeFileSync(f, JSON.stringify(d)); ({a, h} = await mulai()); await tidur(2); };
 serverMati = true; await basi();

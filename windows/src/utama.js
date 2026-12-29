@@ -1,5 +1,5 @@
 'use strict';
-const {app, BrowserWindow, WebContentsView, Menu, clipboard, dialog, ipcMain, net, protocol, session, shell} = require('electron');
+const {app, BrowserWindow, WebContentsView, Menu, Notification, Tray, clipboard, dialog, ipcMain, nativeImage, net, protocol, session, shell} = require('electron');
 const fs = require('node:fs'), path = require('node:path'), {randomUUID} = require('node:crypto'), {pathToFileURL} = require('node:url');
 const Simpanan = require('./simpanan'), Konten = require('./konten'), Chrome = require('./chrome'), Pemasang = require('./pemasang');
 
@@ -13,7 +13,7 @@ if (!app.requestSingleInstanceLock()) app.exit();
 app.setAppUserModelId('com.suhudigital.sugiparalel');
 protocol.registerSchemesAsPrivileged([{scheme: 'sugi', privileges: {standard: true, secure: true}}]);
 
-let catatan, jendela, bilah, aktif = null, giliran = 0, periksaJalan = false;
+let catatan, jendela, bilah, aktif = null, giliran = 0, periksaJalan = false, baki = null, bukaKabar = false;
 /** Halaman akun yang sedang hidup, urut dari yang paling lama dipakai. */
 const hidup = new Map(), jejak = new Map();
 
@@ -185,6 +185,7 @@ function keDaftar() {
   giliran++;
   const v = kini(); if (v) hentikanMik(v);
   aktif = null;
+  if (!jendela) return;
   js('keAwal()');
   perlihatkan(false);
 }
@@ -270,7 +271,7 @@ async function keChrome(alamat, ruang) {
 }
 function salinGpt(skill, singkat) { const t = Konten.teksGpt(skill, singkat); if (t) clipboard.writeText(t); return t; }
 const BISA = {
-  data: () => JSON.stringify({akun: akun(), didukung: true, versi: app.getVersion(), nomor: 0, terbaru: 0}),
+  data: () => JSON.stringify({akun: akun(), didukung: true, versi: app.getVersion(), nomor: +app.getVersion().split('.')[2], terbaru: Konten.terbaru()}),
   katalog: () => Konten.baca('katalog.json'), kabar: () => Konten.baca('kabar.json'), gpt: () => Konten.baca('gpt.json'),
   tambah: tambahAkun, buka, hapus: hapusAkun, pasang,
   nama: (id, t) => { t = potong(t, 30); if (t) ubahAkun(id, {nama: t}); segar(); },
@@ -278,8 +279,9 @@ const BISA = {
   kuota: (id, y) => { ubahAkun(id, {kuota: !!y}); segar(); },
   salin: id => { const x = Konten.cari(id); if (x) { clipboard.writeText(x.teks); pesan('Teks disalin.'); } },
   terkunci: () => !terbuka(), masukKode,
-  // Notifikasi kabar menyusul di versi lengkap; sementara ini tombolnya disembunyikan.
-  notifikasiAktif: () => true, mintaNotifikasi() {}, kabarDibaca() {}, dariNotifikasi: () => false,
+  notifikasiAktif, mintaNotifikasi: () => aturNotifikasi(true), kabarDibaca() {},
+  /** true satu kali saja, bila aplikasi dibuka dari notifikasi. */
+  dariNotifikasi: () => { const y = bukaKabar; bukaKabar = false; return y; },
   tutup: () => { if (aktif) perlihatkan(true); },
   tautan: u => { if (/^https:\/\//.test(u)) bukaLuar(u); },
   flow: () => catatan.baca('flow', '[]'), simpanFlow: t => simpanDaftar('flow', t),
@@ -323,7 +325,46 @@ ipcMain.on('bilah', (e, n, id) => {
   if (n === 'skill' && aktif) { js(`bukaSkill(${JSON.stringify(aktif)})`); perlihatkan(false); }
 });
 
+// ---------- Notifikasi kabar ----------
+// Hanya bila pengguna menyalakannya: aplikasi ikut menyala bersama Windows tanpa jendela, lalu menunggu di pojok kanan bawah layar.
+function notifikasiAktif() { return catatan.baca('notif', false) === true; }
+function aturNotifikasi(ya) {
+  catatan.tulis('notif', ya);
+  terapkanNotifikasi();
+  if (ya) pesan('Notifikasi aktif. Sugi Paralel tetap menunggu di pojok kanan bawah layar walaupun jendelanya ditutup.');
+  else if (jendela) js('segar()'); else app.quit();
+}
+function terapkanNotifikasi() {
+  const ya = notifikasiAktif();
+  if (app.isPackaged) app.setLoginItemSettings({openAtLogin: ya, args: ['--senyap']});
+  if (!ya) { baki?.destroy(); baki = null; return; }
+  if (baki) return;
+  baki = new Tray(nativeImage.createFromPath(path.join(__dirname, '../isi/ikon.png')).resize({width: 32, height: 32}));
+  baki.setToolTip('Sugi Paralel');
+  baki.setContextMenu(Menu.buildFromTemplate([{label: 'Buka Sugi Paralel', click: tampilkan}, {label: 'Matikan notifikasi kabar', click: () => aturNotifikasi(false)}, {type: 'separator'}, {label: 'Keluar', click: () => app.quit()}]));
+  baki.on('click', tampilkan);
+}
+let pemberitahuan;
+function kabari() {
+  const k = Konten.kabarAtas(), lama = catatan.baca('kabarTerakhir');
+  if (!k || k.id === lama) return;
+  catatan.tulis('kabarTerakhir', k.id);
+  // Pertama kali dipasang: kabar lama tidak perlu diberitahukan.
+  if (lama === undefined || !notifikasiAktif() || !terbuka() || jendela?.isFocused()) return;
+  // Disimpan di luar fungsi, supaya kliknya tetap didengar.
+  pemberitahuan = new Notification({title: k.judul, body: String(k.isi).slice(0, 180), icon: path.join(__dirname, '../isi/ikon.png')});
+  pemberitahuan.on('click', () => {
+    if (jendela) { tampilkan(); keDaftar(); js("terkunciAtauKabar()"); } else { bukaKabar = true; tampilkan(); }
+  });
+  pemberitahuan.show();
+}
+
 // ---------- Jendela ----------
+function tampilkan() {
+  if (!jendela) return buatJendela();
+  if (jendela.isMinimized()) jendela.restore();
+  jendela.show(); jendela.focus();
+}
 function buatJendela() {
   jendela = new BrowserWindow({width: 1180, height: 820, minWidth: 380, minHeight: 520, backgroundColor: '#0e0b07', title: 'Sugi Paralel', show: false, webPreferences: {preload: path.join(__dirname, 'jembatan.js'), sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false}});
   const tetap = wc => { wc.on('will-navigate', e => e.preventDefault()); wc.setWindowOpenHandler(() => ({action: 'deny'})); };
@@ -337,15 +378,19 @@ function buatJendela() {
   jendela.on('focus', periksaKode);
   jendela.on('minimize', () => { const v = kini(); if (v) hentikanMik(v); });
   jendela.once('ready-to-show', () => jendela.show());
-  jendela.on('closed', () => app.quit());
+  jendela.on('close', () => { giliran++; aktif = null; for (const id of [...hidup.keys()]) lepas(id); });
+  jendela.on('closed', () => { bilah.webContents?.close(); jendela = bilah = null; if (!notifikasiAktif()) app.quit(); });
   jendela.loadURL('sugi://tampilan/index.html');
 }
 async function perbaruiKonten() {
-  const r = await Promise.all(['katalog.json', 'kabar.json', 'gpt.json'].map(Konten.perbarui));
+  const r = await Promise.all(['katalog.json', 'kabar.json', 'gpt.json', 'windows.json'].map(Konten.perbarui));
   if (r.some(Boolean)) js('muatUlangKonten()');
+  kabari();
 }
-app.on('second-instance', () => { if (!jendela) return; if (jendela.isMinimized()) jendela.restore(); jendela.focus(); });
-app.on('window-all-closed', () => app.quit());
+if (!app.isPackaged) globalThis.sugiUji = {perbaruiKonten, baki: () => baki};
+app.on('second-instance', (_, a) => { if (catatan && !a.includes('--senyap')) tampilkan(); });
+// Setelah jendela ditutup, yang menentukan lanjut atau keluar ada di buatJendela.
+app.on('window-all-closed', () => {});
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   catatan = new Simpanan(app.getPath('userData'));
@@ -356,7 +401,8 @@ app.whenReady().then(() => {
     return net.fetch(pathToFileURL(f).href).catch(() => new Response('', {status: 404}));
   });
   bersihkan();
-  buatJendela();
+  terapkanNotifikasi();
+  if (!(process.argv.includes('--senyap') && notifikasiAktif())) buatJendela();
   perbaruiKonten(); periksaKode();
   setInterval(perbaruiKonten, 3 * 3600e3);
   setInterval(periksaKode, 3600e3);

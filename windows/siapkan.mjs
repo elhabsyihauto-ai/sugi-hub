@@ -8,7 +8,8 @@ rmSync(isi, {recursive: true, force: true});
 mkdirSync(isi);
 cpSync(asal, join(isi, 'tampilan'), {recursive: true});
 cpSync(join(sini, 'src/pc.js'), join(isi, 'tampilan/pc.js'));
-for (const n of ['katalog', 'kabar', 'gpt']) cpSync(join(sini, `../konten/${n}.json`), join(isi, n + '.json'));
+cpSync(join(sini, 'ikon.png'), join(isi, 'ikon.png'));
+for (const n of ['katalog', 'kabar', 'gpt', 'windows']) cpSync(join(sini, `../konten/${n}.json`), join(isi, n + '.json'));
 
 function ubah(nama, daftar) {
   const f = join(isi, 'tampilan', nama);
@@ -30,6 +31,11 @@ ubah('index.html', [
   ['<button class="lebar" id="masukGoogle">🔑 Login akun Google di Chrome</button>', '<button id="masukGoogle" hidden></button>'],
 ]);
 ubah('aplikasi.js', [
+  ['`🔔 Versi baru v1.0.${D.terbaru} tersedia`', '`🔔 Versi baru v0.1.${D.terbaru} tersedia`'],
+  ["const v = 'v1.0.' + Number(D.terbaru);", "const v = 'v0.1.' + Number(D.terbaru);"],
+  ['Buka file yang terunduh, lalu pilih <b>Pasang</b> atau <b>Update</b>.', 'Buka file yang terunduh. Bila Windows memperingatkan, klik <b>More info</b>, lalu <b>Run anyway</b>.'],
+  ['Jangan hapus aplikasi lama.', 'Tidak perlu menghapus yang lama.'],
+  ['releases/download/${v}/SugiParalel-${v}.apk', 'releases/download/windows-${v}/SugiParalel-Windows-${v}.exe'],
   ['1. Login semua akun Google di Chrome, cukup sekali.<br>2. Ketuk Tambah akun Flow, lalu isi emailnya.<br>Setelah itu tinggal ketuk kartunya.', '1. Klik Tambah akun Flow, lalu isi emailnya.<br>2. Klik kartunya, lalu login akun Google itu di Chrome yang terbuka, cukup sekali.<br>Setelah itu tinggal klik kartunya.'],
   ['HP ini belum bisa memisahkan login tiap akun. Perbarui <b>Android System WebView</b> dan <b>Chrome</b> di Play Store, lalu buka lagi Sugi Paralel.', 'Pasang ulang Sugi Paralel.'],
   ['Akunnya harus sudah login di Chrome.', 'Loginnya nanti di jendela Chrome milik akun ini, cukup sekali.'],

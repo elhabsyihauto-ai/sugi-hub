@@ -27,3 +27,5 @@ $('tambahGpt').onclick = () => {
   dialog(`<h2>ChatGPT ${n} ditambahkan</h2><p>Klik kartunya, lalu login sekali di jendela Chrome yang terbuka. Jendela itu hanya untuk akun ini, jadi tidak mengeluarkan akun lain.</p>`, {});
 };
 addEventListener('keydown', e => { if (e.altKey && e.key === 'ArrowLeft') kembali(); });
+/** Dipanggil saat notifikasi kabar diklik. */
+function terkunciAtauKabar() { if (!S.terkunci()) keKabar('pintu'); }

@@ -1,8 +1,8 @@
 // Memeriksa hasil rakitan di Windows: dipasang seperti member, dibuka, bertanya ke server kode yang asli, lalu membuka Muse yang asli (tanpa login).
 import {_electron} from 'playwright-core';
 import {execFileSync} from 'node:child_process';
-import {existsSync, mkdirSync, readdirSync, writeFileSync} from 'node:fs';
-import {join, resolve} from 'node:path';
+import {existsSync, mkdirSync, readdirSync, statSync, writeFileSync} from 'node:fs';
+import {dirname, join, resolve} from 'node:path';
 const E = process.env, tidur = d => new Promise(y => setTimeout(y, d * 1000));
 let gagal = 0;
 const cek = (n, ok, k = '') => { if (!ok) gagal++; console.log(ok ? 'OK   ' : 'GAGAL', n, ok ? '' : String(k).slice(0, 500)); };
@@ -38,6 +38,27 @@ const muse = f => a.evaluate(async ({BrowserWindow}, f) => {
 const m = await tunggu(async () => { const x = await muse(); return x.t.trim().length > 20 && x; }, 45);
 console.log('MUSE', JSON.stringify(m || await muse().catch(String)));
 await tidur(4); gambar('muse', Buffer.from(await muse(true), 'base64'));
-await a.close();
+// ---------- Notifikasi, memperbarui, dan menghapus ----------
+const run = () => { try { return execFileSync('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'], {encoding: 'utf8'}); } catch { return ''; } };
+cek('awalnya tidak menyala bersama Windows', !run().includes('Sugi Paralel.exe'), run());
+await h.evaluate(() => { S.mintaNotifikasi(); });
+cek('notifikasi menyala: ikut menyala bersama Windows', await tunggu(() => /Sugi Paralel\.exe.*--senyap/.test(run()), 5), run());
+cek('notifikasi didukung', await a.evaluate(({Notification}) => Notification.isSupported()));
+await a.evaluate(({BrowserWindow}) => { setTimeout(() => BrowserWindow.getAllWindows()[0].close(), 50); });
+await tidur(2);
+const p = a.process();
+cek('jendela ditutup: tetap menunggu', p.exitCode === null);
+const waktu = statSync(exe).ctimeMs;
+execFileSync(pemasang, ['/S'], {timeout: 120000});
+cek('memperbarui saat masih menyala berhasil', await tunggu(() => existsSync(exe) && statSync(exe).ctimeMs !== waktu, 40));
+await tidur(3);
+cek('tanda menyala bersama Windows tetap ada', /--senyap/.test(run()), run());
+try { execFileSync('taskkill', ['/F', '/IM', 'Sugi Paralel.exe'], {stdio: 'ignore'}); } catch { /* sudah tutup */ }
+await tidur(2);
+({a, h} = await buka());
+cek('kode dan akun tetap ada setelah diperbarui', await tunggu(async () => await h.isVisible('#pintuStudio') && await h.evaluate(() => D.akun.length) === 1, 20));
+await a.evaluate(({app}) => { setTimeout(() => app.quit(), 50); }); await tidur(3);
+execFileSync(join(dirname(exe), 'Uninstall Sugi Paralel.exe'), ['/S'], {timeout: 60000});
+cek('menghapus aplikasi membersihkan tandanya', await tunggu(() => !existsSync(exe) && !run().includes('Sugi Paralel.exe'), 40), run());
 console.log(gagal ? `${gagal} GAGAL` : 'Semua lulus');
 process.exit(gagal ? 1 : 0);
