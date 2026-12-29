@@ -139,7 +139,8 @@ await foto(b, 'samping');
 // ---------- Aplikasi mati mendadak ----------
 await diSisi(0, 'history.pushState(0,"","/chat/kiri");0'); await diSisi(1, 'history.pushState(0,"","/chat/kanan");0'); await tidur(2.5);
 const sebelum = await aktifNama();
-a.process().kill('SIGKILL'); await tidur(1.5);
+// Di Windows a.process() hanya pembungkusnya, jadi yang dimatikan nomor proses aplikasinya sendiri.
+process.kill(await a.evaluate(() => process.pid), 'SIGKILL'); await tidur(3);
 ({a, h} = await mulai()); h.on('pageerror', e => galat.push(e.message)); b = await hal(a, 'bilah.html');
 l = await tunggu(async () => { const x = await letak(); return x.m.length === 2 && x; }) || await letak();
 cek('mati mendadak: dua akun dibuka lagi di halaman yang sama', l.m.length === 2 && await tunggu(async () => await diSisi(0, 'location.pathname') === '/chat/kiri' && await diSisi(1, 'location.pathname') === '/chat/kanan') && await aktifNama() === sebelum, JSON.stringify(l) + await aktifNama() + sebelum);
