@@ -29,7 +29,9 @@ const PEMASANG = 'pemasang tiruan '.repeat(5000), SIDIK = createHash('sha256').u
 const pasok = (a, nomor, sha256 = SIDIK) => a.evaluate((_, x) => { Object.assign(globalThis.pasokan, x); return sugiUji.perbaruiKonten(); }, {'kabar.json': JSON.stringify({kabar}), 'windows.json': JSON.stringify({nomor, sha256}), 'SugiParalel-Windows-v0.1.7.exe': PEMASANG});
 async function mulai(senyap) {
   const a = await _electron.launch({executablePath: electron, args: [...(win ? [] : ['--no-sandbox']), '--use-fake-device-for-media-stream', sini, ...(senyap ? ['--senyap'] : [])], env: {...process.env, SUGI_DATA: join(data, 'profil'), ...(win ? {} : {SUGI_BROWSER: palsu})}});
-  await a.evaluate(({session, shell, app, Notification}, [hal, unduh]) => {
+  await a.evaluate(({session, shell, app, Notification, systemPreferences}, [hal, unduh]) => {
+    // Saklar mikrofon di mesin uji bisa mati; keadaan mati diuji tersendiri.
+    systemPreferences.getMediaAccessStatus = () => 'granted';
     globalThis.notif = []; Notification.prototype.show = function () { notif.push(this); };
     globalThis.pasokan = {};
     session.defaultSession.protocol.handle('https', r => { const t = pasokan[r.url.split('/').pop()]; return new Response(t || '', {status: t ? 200 : 404}); });
@@ -153,10 +155,10 @@ await h.locator('#akun [data-menu]').nth(2).click(); await klik(h, '#d [data-a=h
 await h.locator('#akun .buka').nth(1).click();
 await tunggu(async () => await muse(a, 's.textContent') === 'BELUM');
 // ---------- Mikrofon diblokir Windows ----------
-await a.evaluate(({systemPreferences, dialog}) => { globalThis.asliMik = systemPreferences.getMediaAccessStatus; systemPreferences.getMediaAccessStatus = () => 'denied'; globalThis.tanya = []; dialog.showMessageBox = async (_, o) => { tanya.push(o.message); return {response: 0}; }; });
+await a.evaluate(({systemPreferences, dialog}) => { systemPreferences.getMediaAccessStatus = () => 'denied'; globalThis.tanya = []; dialog.showMessageBox = async (_, o) => { tanya.push(o.message); return {response: 0}; }; });
 const blokir = await muse(a, 'navigator.mediaDevices.getUserMedia({audio:true}).then(()=>"ya",e=>e.name)');
-cek('mikrofon diblokir Windows: ada petunjuk dan tombol ke Pengaturan', blokir === 'NotAllowedError' && await tunggu(async () => await a.evaluate(() => tanya.length === 1 && luar.includes('ms-settings:privacy-microphone'))), blokir);
-await a.evaluate(({systemPreferences}) => { systemPreferences.getMediaAccessStatus = asliMik; });
+cek('mikrofon diblokir Windows: ada petunjuk, aplikasi tidak ikut memblokir', blokir === 'ya' && await tunggu(async () => await a.evaluate(() => tanya.length === 1 && luar.includes('ms-settings:privacy-microphone'))), blokir);
+await a.evaluate(({systemPreferences}) => { systemPreferences.getMediaAccessStatus = () => 'granted'; });
 await klik(b, '[data-a=skill]');
 cek('tombol Skill membuka daftar untuk Muse 2', await tunggu(async () => (await h.textContent('#untuk')) === 'Untuk Muse 2'));
 await foto(h, 'skill');

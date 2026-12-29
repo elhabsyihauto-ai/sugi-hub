@@ -116,8 +116,9 @@ function siapkanSesi(id) {
   s.setPermissionRequestHandler((wc, izin, jawab, d) => {
     if (izin !== 'media') return jawab(ringan.includes(izin) && boleh(d.requestingUrl));
     const ya = d.mediaTypes?.length === 1 && d.mediaTypes[0] === 'audio' && suara(d.securityOrigin || d.requestingUrl);
-    if (ya && mikDiblokir()) { jawab(false); return petunjukMik(); }
     jawab(ya);
+    // Hanya memberi petunjuk. Yang memblokir tetap Windows sendiri, jadi laporan yang keliru tidak mematikan mikrofon yang sebenarnya bisa.
+    if (ya && mikDiblokir()) petunjukMik();
   });
   s.setPermissionCheckHandler((wc, izin, asal, d) => izin === 'media' ? d.mediaType === 'audio' && suara(asal) : ringan.includes(izin) && boleh(asal));
   s.on('will-download', (_, d) => {
