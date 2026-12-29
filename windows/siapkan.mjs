@@ -33,9 +33,8 @@ ubah('index.html', [
 ubah('aplikasi.js', [
   ['`🔔 Versi baru v1.0.${D.terbaru} tersedia`', '`🔔 Versi baru v0.1.${D.terbaru} tersedia`'],
   ["const v = 'v1.0.' + Number(D.terbaru);", "const v = 'v0.1.' + Number(D.terbaru);"],
-  ['Buka file yang terunduh, lalu pilih <b>Pasang</b> atau <b>Update</b>.', 'Buka file yang terunduh. Bila Windows memperingatkan, klik <b>More info</b>, lalu <b>Run anyway</b>.'],
-  ['Jangan hapus aplikasi lama.', 'Tidak perlu menghapus yang lama.'],
-  ['releases/download/${v}/SugiParalel-${v}.apk', 'releases/download/windows-${v}/SugiParalel-Windows-${v}.exe'],
+  ['<ol><li>Ketuk <b>Unduh</b>, lalu tunggu sampai selesai.</li><li>Buka file yang terunduh, lalu pilih <b>Pasang</b> atau <b>Update</b>.</li></ol><p><b>Jangan hapus aplikasi lama.</b> Dengan begitu akun dan login tetap ada.</p><button class="emas" data-a="unduh">⬇️ Unduh ${v}</button>', '<p>Aplikasi mengunduh dan memasang sendiri, menutup sebentar, lalu terbuka lagi. Akun dan login tetap ada.</p><button class="emas" data-a="unduh">⬇️ Perbarui sekarang</button>'],
+  ['S.tautan(`https://github.com/elhabsyihauto-ai/sugi-hub/releases/download/${v}/SugiParalel-${v}.apk`);', 'S.perbarui();'],
   ['1. Login semua akun Google di Chrome, cukup sekali.<br>2. Ketuk Tambah akun Flow, lalu isi emailnya.<br>Setelah itu tinggal ketuk kartunya.', '1. Klik Tambah akun Flow, lalu isi emailnya.<br>2. Klik kartunya, lalu login akun Google itu di Chrome yang terbuka, cukup sekali.<br>Setelah itu tinggal klik kartunya.'],
   ['HP ini belum bisa memisahkan login tiap akun. Perbarui <b>Android System WebView</b> dan <b>Chrome</b> di Play Store, lalu buka lagi Sugi Paralel.', 'Pasang ulang Sugi Paralel.'],
   ['Akunnya harus sudah login di Chrome.', 'Loginnya nanti di jendela Chrome milik akun ini, cukup sekali.'],

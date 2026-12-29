@@ -2,7 +2,8 @@
 const i = x => document.getElementById(x);
 let alamat = '', jeda;
 Bilah.saat('tab', l => {
-  i('tab').replaceChildren(...l.map(a => { const b = document.createElement('button'); b.textContent = a.nama + (a.kuota ? ' ⏳' : ''); b.dataset.id = a.id; b.setAttribute('aria-current', a.ini); return b; }));
+  i('tab').replaceChildren(...l.map(a => { const b = document.createElement('button'); b.textContent = a.nama + (a.kuota ? ' ⏳' : ''); b.dataset.id = a.id; b.setAttribute('aria-current', a.ini); if (a.samping) b.dataset.samping = 1; return b; }));
+  i('samping').setAttribute('aria-pressed', l.some(a => a.samping));
   i('tab').querySelector('[aria-current=true]')?.scrollIntoView({inline: 'nearest'});
 });
 const tampil = () => { i('info').className = ''; i('info').textContent = alamat; };

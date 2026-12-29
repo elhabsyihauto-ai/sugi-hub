@@ -1,7 +1,8 @@
 // Memeriksa hasil rakitan di Windows: dipasang seperti member, dibuka, bertanya ke server kode yang asli, lalu membuka Muse yang asli (tanpa login).
 import {_electron} from 'playwright-core';
 import {execFileSync} from 'node:child_process';
-import {existsSync, mkdirSync, readdirSync, statSync, writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync} from 'node:fs';
 import {dirname, join, resolve} from 'node:path';
 const E = process.env, tidur = d => new Promise(y => setTimeout(y, d * 1000));
 let gagal = 0;
@@ -57,7 +58,25 @@ try { execFileSync('taskkill', ['/F', '/IM', 'Sugi Paralel.exe'], {stdio: 'ignor
 await tidur(2);
 ({a, h} = await buka());
 cek('kode dan akun tetap ada setelah diperbarui', await tunggu(async () => await h.isVisible('#pintuStudio') && await h.evaluate(() => D.akun.length) === 1, 20));
-await a.evaluate(({app}) => { setTimeout(() => app.quit(), 50); }); await tidur(3);
+// Pembaruan sekali klik: nomor versi dan unduhannya tiruan, tetapi pemasangnya sungguhan.
+const berkas = readFileSync(pemasang), sidik = createHash('sha256').update(berkas).digest('hex');
+await a.evaluate(({session}, [letak, sha256]) => {
+  const fs = process.getBuiltinModule('node:fs');
+  session.defaultSession.protocol.handle('https', r => r.url.endsWith('windows.json') ? new Response(JSON.stringify({nomor: 999, sha256})) : r.url.endsWith('v0.1.999.exe') ? new Response(fs.readFileSync(letak)) : new Response('', {status: 404}));
+}, [pemasang, sidik]);
+writeFileSync(join(profil, 'windows.json-' + await a.evaluate(({app}) => app.getVersion())), JSON.stringify({nomor: 999, sha256: sidik}));
+await h.evaluate(() => muatUlangKonten());
+cek('tombol versi baru muncul', await tunggu(() => h.isVisible('#versiBaru'), 5));
+const waktu2 = statSync(exe).ctimeMs, p2 = a.process();
+await h.click('#versiBaru'); await h.click('#d [data-a=unduh]');
+cek('sekali klik: aplikasi menutup sendiri', await tunggu(() => p2.exitCode !== null, 60));
+cek('versi baru terpasang', await tunggu(() => existsSync(exe) && statSync(exe).ctimeMs !== waktu2, 60));
+const menyala = () => execFileSync('tasklist', ['/FI', 'IMAGENAME eq Sugi Paralel.exe'], {encoding: 'utf8'}).includes('Sugi Paralel.exe');
+cek('lalu terbuka lagi sendiri', await tunggu(menyala, 40));
+await tidur(3);
+try { execFileSync('taskkill', ['/F', '/IM', 'Sugi Paralel.exe'], {stdio: 'ignore'}); } catch { /* sudah tutup */ }
+await tidur(2);
+cek('akun tetap ada setelah pembaruan sekali klik', JSON.parse(readFileSync(join(profil, 'sugi.json'))).akun.length === 1);
 execFileSync(join(dirname(exe), 'Uninstall Sugi Paralel.exe'), ['/S'], {timeout: 60000});
 cek('menghapus aplikasi membersihkan tandanya', await tunggu(() => !existsSync(exe) && !run().includes('Sugi Paralel.exe'), 40), run());
 console.log(gagal ? `${gagal} GAGAL` : 'Semua lulus');

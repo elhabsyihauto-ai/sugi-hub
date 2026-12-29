@@ -1,7 +1,7 @@
 'use strict';
-const {app, BrowserWindow, WebContentsView, Menu, Notification, Tray, clipboard, dialog, ipcMain, nativeImage, net, protocol, session, shell} = require('electron');
+const {app, BrowserWindow, WebContentsView, Menu, Notification, Tray, clipboard, dialog, ipcMain, nativeImage, net, protocol, session, shell, View} = require('electron');
 const fs = require('node:fs'), path = require('node:path'), {randomUUID} = require('node:crypto'), {pathToFileURL} = require('node:url');
-const Simpanan = require('./simpanan'), Konten = require('./konten'), Chrome = require('./chrome'), Pemasang = require('./pemasang');
+const Simpanan = require('./simpanan'), Konten = require('./konten'), Chrome = require('./chrome'), Pemasang = require('./pemasang'), Pembaruan = require('./pembaruan');
 
 const MUSE = 'https://muse.ai/', FLOW = 'https://labs.google/fx/tools/flow', CHATGPT = 'https://chatgpt.com/', BATAS_ALAMAT = 7900;
 /** Situs yang dibuka di dalam aplikasi. Selain ini dibuka di browser. */
@@ -16,6 +16,11 @@ protocol.registerSchemesAsPrivileged([{scheme: 'sugi', privileges: {standard: tr
 let catatan, jendela, bilah, aktif = null, giliran = 0, periksaJalan = false, baki = null, bukaKabar = false;
 /** Halaman akun yang sedang hidup, urut dari yang paling lama dipakai. */
 const hidup = new Map(), jejak = new Map();
+/** [kiri, kanan] saat dua akun berdampingan, atau null. aktif = yang terakhir diklik di antara keduanya. */
+let pasangan = null, pembatas;
+const tampak = () => pasangan || (aktif ? [aktif] : []);
+/** Unduhan yang sedang berjalan: butir unduhan -> id akunnya. */
+const unduhan = new Map();
 
 const js = k => jendela && !jendela.isDestroyed() && jendela.webContents.executeJavaScript(k + ';0').catch(() => {});
 function pesan(t) { if (aktif && bilah) bilah.webContents.send('bilah-pesan', t); else js(`window.pcPesan&&pcPesan(${JSON.stringify(t)})`); }
@@ -95,15 +100,17 @@ function siapkanSesi(id) {
   if (disiapkan.has(id)) return s;
   disiapkan.add(id);
   // Mikrofon: hanya suara, hanya https://muse.ai, hanya akun yang sedang terbuka. Selain itu ditolak.
-  const suara = asal => { try { return new URL(asal).origin === 'https://muse.ai' && id === aktif && jendela.isVisible() && !jendela.isMinimized(); } catch { return false; } };
+  const suara = asal => { try { return new URL(asal).origin === 'https://muse.ai' && tampak().includes(id) && jendela.isVisible() && !jendela.isMinimized(); } catch { return false; } };
   const ringan = ['fullscreen', 'clipboard-sanitized-write'];
   s.setPermissionRequestHandler((wc, izin, jawab, d) => jawab(izin === 'media' ? d.mediaTypes?.length === 1 && d.mediaTypes[0] === 'audio' && suara(d.securityOrigin || d.requestingUrl) : ringan.includes(izin) && boleh(d.requestingUrl)));
   s.setPermissionCheckHandler((wc, izin, asal, d) => izin === 'media' ? d.mediaType === 'audio' && suara(asal) : ringan.includes(izin) && boleh(asal));
   s.on('will-download', (_, d) => {
     const f = namaBebas(app.getPath('downloads'), d.getFilename());
     d.setSavePath(f);
+    unduhan.set(d, id);
     pesan('Mengunduh ' + path.basename(f) + '…');
     d.once('done', (_, hasil) => {
+      unduhan.delete(d);
       pesan(hasil === 'completed' ? `Tersimpan di folder Downloads: ${path.basename(f)}` : 'Unduhan gagal. Coba lagi.');
       if (hasil === 'completed' && process.platform === 'win32') shell.showItemInFolder(f);
     });
@@ -124,10 +131,13 @@ function buatMuse(id) {
   wc.on('did-fail-load', (_, kode, __, ___, utama) => { if (utama && kode !== -3 && id === aktif) pesan('Muse tidak bisa dibuka. Periksa internet, lalu klik Muat ulang.'); });
   wc.on('render-process-gone', (_, d) => {
     if (hidup.get(id) !== v || d.reason === 'clean-exit') return;
-    const ini = id === aktif;
+    const ini = id === aktif, lain = pasangan?.find(x => x !== id);
+    if (tampak().includes(id)) pasangan = null;
     lepas(id);
-    if (ini) { keDaftar(); pesan('Halaman akun tertutup sendiri. Buka lagi akunnya.'); }
+    if (lain) { aktif = null; buka(lain); pesan('Halaman akun sebelahnya tertutup sendiri. Klik namanya untuk membuka lagi.'); }
+    else if (ini) { keDaftar(); pesan('Halaman akun tertutup sendiri. Buka lagi akunnya.'); }
   });
+  wc.on('focus', () => { if (pasangan?.includes(id) && id !== aktif) { aktif = id; ubahAkun(id, {dibuka: Date.now()}); gambarTab(); tulisAlamat(); } });
   wc.on('before-input-event', (e, i) => { if (i.type === 'keyDown' && i.key === 'F5') { e.preventDefault(); muatUlang(); } });
   return v;
 }
@@ -136,8 +146,11 @@ const hentikanMik = v => v.webContents.executeJavaScript('window.__sugiMik&&wind
 
 function buka(id) {
   if (!cariAkun(id)) return;
-  if (id !== aktif) { giliran++; const l = kini(); if (l) hentikanMik(l); }
+  const lama = tampak();
+  if (pasangan && !pasangan.includes(id)) pasangan = pasangan.map(x => x === aktif ? id : x);
   aktif = id;
+  if (!lama.includes(id)) giliran++;
+  tinggalkan(lama);
   let v = hidup.get(id);
   if (v) hidup.delete(id);
   else {
@@ -147,10 +160,23 @@ function buka(id) {
     jendela.contentView.addChildView(v);
   }
   hidup.set(id, v);
-  for (const x of [...hidup.keys()].slice(0, -MAKS_HIDUP)) lepas(x);
+  // Yang sedang tampak atau masih mengunduh tidak dilepas.
+  for (const x of [...hidup.keys()]) if (hidup.size > MAKS_HIDUP && !tampak().includes(x) && ![...unduhan.values()].includes(x)) lepas(x);
   ubahAkun(id, {dibuka: Date.now()});
   perlihatkan(true);
   gambarTab(); tulisAlamat();
+}
+/** Menghentikan rekaman di akun yang tidak tampak lagi. */
+function tinggalkan(lama) { for (const x of lama) if (!tampak().includes(x) && hidup.has(x)) hentikanMik(hidup.get(x)); }
+/** Dua akun Muse kiri dan kanan. Yang kedua adalah akun lain yang terakhir dipakai. */
+function dampingkan() {
+  if (!aktif) return;
+  if (pasangan) { const lama = tampak(); pasangan = null; tinggalkan(lama); perlihatkan(true); gambarTab(); tulisAlamat(); return; }
+  const lain = akun().filter(a => a.id !== aktif).sort((a, b) => b.dibuka - a.dibuka)[0], kiri = aktif;
+  if (!lain) return pesan('Tambah satu akun lagi dulu, lalu klik Berdampingan.');
+  pasangan = [kiri, lain.id];
+  buka(lain.id);
+  pesan('Klik salah satu sisi untuk memakainya. Klik nama akun lain untuk menggantinya.');
 }
 function lepas(id) {
   const v = hidup.get(id);
@@ -164,7 +190,8 @@ function lepas(id) {
 }
 function perlihatkan(ya) {
   bilah.setVisible(ya);
-  for (const [id, v] of hidup) v.setVisible(ya && id === aktif);
+  for (const [id, v] of hidup) v.setVisible(ya && tampak().includes(id));
+  pembatas.setVisible(ya && !!pasangan);
   tata();
   (ya ? kini() : jendela).webContents.focus();
 }
@@ -172,19 +199,25 @@ function tata() {
   if (jendela.isDestroyed()) return;
   const {width, height} = jendela.getContentBounds();
   bilah.setBounds({x: 0, y: 0, width, height: TINGGI_BILAH});
-  for (const v of hidup.values()) v.setBounds({x: 0, y: TINGGI_BILAH, width, height: Math.max(0, height - TINGGI_BILAH)});
+  const y = TINGGI_BILAH, tinggi = Math.max(0, height - y), kiri = Math.floor(width / 2) - 2;
+  for (const [id, v] of hidup) {
+    if (pasangan?.includes(id)) v.setBounds(id === pasangan[0] ? {x: 0, y, width: kiri, height: tinggi} : {x: kiri + 4, y, width: width - kiri - 4, height: tinggi});
+    else v.setBounds({x: 0, y, width, height: tinggi});
+  }
+  pembatas.setBounds({x: kiri, y, width: 4, height: tinggi});
 }
-function gambarTab() { if (bilah) bilah.webContents.send('bilah-tab', akun().map(a => ({id: a.id, nama: a.nama, kuota: a.kuota, ini: a.id === aktif}))); }
+function gambarTab() { if (bilah) bilah.webContents.send('bilah-tab', akun().map(a => ({id: a.id, nama: a.nama, kuota: a.kuota, ini: a.id === aktif, samping: !!pasangan?.includes(a.id) && a.id !== aktif}))); }
 function tulisAlamat() {
   const v = kini(); if (!v) return;
   let h = 'muse.ai'; try { h = new URL(v.webContents.getURL()).hostname || h; } catch { /* belum ada */ }
-  bilah.webContents.send('bilah-alamat', (v.webContents.isLoading() ? '⏳ Memuat ' : '🔒 ') + h);
+  bilah.webContents.send('bilah-alamat', (pasangan ? cariAkun(aktif)?.nama + ' · ' : '') + (v.webContents.isLoading() ? '⏳ Memuat ' : '🔒 ') + h);
 }
 function muatUlang() { const v = kini(); if (!v) return; if (v.webContents.getURL()) v.webContents.reload(); else v.webContents.loadURL(MUSE).catch(() => {}); }
 function keDaftar() {
   giliran++;
-  const v = kini(); if (v) hentikanMik(v);
-  aktif = null;
+  const lama = tampak();
+  aktif = pasangan = null;
+  tinggalkan(lama);
   if (!jendela) return;
   js('keAwal()');
   perlihatkan(false);
@@ -196,12 +229,12 @@ async function pasang(id, skill) {
   const x = Konten.cari(skill);
   if (!x) return pesan('Skill tidak ditemukan.');
   buka(id);
-  const g = ++giliran, batal = () => g !== giliran || id !== aktif || !kini();
-  const jalan = k => kini().webContents.executeJavaScript(k, true).catch(() => null);
-  const diMuse = () => { try { return cocok(new URL(kini().webContents.getURL()).hostname, 'muse.ai'); } catch { return false; } };
+  const g = ++giliran, batal = () => g !== giliran || !tampak().includes(id) || !hidup.has(id);
+  const jalan = k => hidup.get(id).webContents.executeJavaScript(k, true).catch(() => null);
+  const diMuse = () => { try { return cocok(new URL(hidup.get(id).webContents.getURL()).hostname, 'muse.ai'); } catch { return false; } };
   let r, ganti = false;
   for (let ke = 0; ke <= 20 && !batal(); ke++) {
-    r = diMuse() && !kini().webContents.isLoadingMainFrame() ? await jalan(Pemasang.isi(x.teks, ganti)) : null;
+    r = diMuse() && !hidup.get(id).webContents.isLoadingMainFrame() ? await jalan(Pemasang.isi(x.teks, ganti)) : null;
     if (batal()) return;
     if (r === 'OK') break;
     if (r === 'ADA_ISI') {
@@ -271,7 +304,7 @@ async function keChrome(alamat, ruang) {
 }
 function salinGpt(skill, singkat) { const t = Konten.teksGpt(skill, singkat); if (t) clipboard.writeText(t); return t; }
 const BISA = {
-  data: () => JSON.stringify({akun: akun(), didukung: true, versi: app.getVersion(), nomor: +app.getVersion().split('.')[2], terbaru: Konten.terbaru()}),
+  data: () => JSON.stringify({akun: akun(), didukung: true, versi: app.getVersion(), nomor: +app.getVersion().split('.')[2], terbaru: Konten.terbaru().nomor}),
   katalog: () => Konten.baca('katalog.json'), kabar: () => Konten.baca('kabar.json'), gpt: () => Konten.baca('gpt.json'),
   tambah: tambahAkun, buka, hapus: hapusAkun, pasang,
   nama: (id, t) => { t = potong(t, 30); if (t) ubahAkun(id, {nama: t}); segar(); },
@@ -303,7 +336,7 @@ const BISA = {
   bukaStudio: () => { pesan('Pakai kode Sugi Studio, bukan kode Sugi Paralel.'); keChrome(Konten.studio()); },
   bukaCapcut: async () => { if (!await Chrome.capcut()) { pesan('CapCut belum terpasang di PC ini. Situsnya dibuka.'); keChrome('https://www.capcut.com/'); } },
   bukaClaude: () => keChrome('https://claude.ai/'), bukaSuno: () => keChrome('https://suno.com/'), bukaEleven: () => keChrome('https://elevenlabs.io/'),
-  masukGoogle() {},
+  masukGoogle() {}, perbarui,
 };
 ipcMain.on('sugi', (e, n, a) => {
   let r = null;
@@ -320,6 +353,7 @@ ipcMain.on('bilah', (e, n, id) => {
   if (n === 'daftar') keDaftar();
   if (n === 'buka') buka(id);
   if (n === 'tambah') tambahAkun();
+  if (n === 'samping') dampingkan();
   if (n === 'ulang') muatUlang();
   if (n === 'mundur') { const h = kini()?.webContents.navigationHistory; if (h?.canGoBack()) h.goBack(); else keDaftar(); }
   if (n === 'skill' && aktif) { js(`bukaSkill(${JSON.stringify(aktif)})`); perlihatkan(false); }
@@ -359,7 +393,34 @@ function kabari() {
   pemberitahuan.show();
 }
 
+// ---------- Memperbarui aplikasi ----------
+let memperbarui = false;
+async function perbarui() {
+  if (memperbarui) return;
+  memperbarui = true;
+  const v = Konten.terbaru();
+  let akhir = -1;
+  try {
+    pesan('Mengunduh versi baru…');
+    const f = await Pembaruan.unduh(v, n => { if (n >= akhir + 2) { akhir = n; pesan(`Mengunduh versi baru… ${n}%`); } });
+    if (unduhan.size && !await relakanUnduhan()) return pesan('Pembaruan ditunda. Klik lagi tombol versi baru setelah unduhan selesai.');
+    pesan('Memasang versi baru. Aplikasi menutup sebentar, lalu terbuka lagi.');
+    if (app.isPackaged) await Pembaruan.pasang(f); else globalThis.sugiUji.pemasang = f;
+    if (app.isPackaged) { relakan = true; app.quit(); }
+  } catch (e) {
+    console.error('perbarui', e);
+    pesan('Pembaruan otomatis belum berhasil. Pemasangnya dibuka lewat browser: unduh, lalu buka filenya.');
+    bukaLuar(Pembaruan.alamat(v.nomor));
+  } finally { memperbarui = false; }
+}
+
 // ---------- Jendela ----------
+/** Menutup aplikasi saat unduhan berjalan akan memutusnya, jadi ditanyakan dulu. */
+let relakan = false, bertanya = false, mauKeluar = false;
+async function relakanUnduhan() {
+  const {response} = await tanya({type: 'warning', message: 'Unduhan belum selesai', detail: `Masih ada ${unduhan.size} berkas yang sedang diunduh. Kalau ditutup sekarang, unduhannya terputus.`, buttons: ['Tunggu selesai', 'Tutup saja'], defaultId: 0, cancelId: 0});
+  return response === 1;
+}
 function tampilkan() {
   if (!jendela) return buatJendela();
   if (jendela.isMinimized()) jendela.restore();
@@ -373,12 +434,26 @@ function buatJendela() {
   tetap(bilah.webContents);
   bilah.setVisible(false);
   jendela.contentView.addChildView(bilah);
+  pembatas = new View(); pembatas.setBackgroundColor('#e0a83a'); pembatas.setVisible(false);
+  jendela.contentView.addChildView(pembatas);
   bilah.webContents.loadURL('sugi://tampilan/bilah.html');
   jendela.on('resize', tata);
   jendela.on('focus', periksaKode);
-  jendela.on('minimize', () => { const v = kini(); if (v) hentikanMik(v); });
+  jendela.on('minimize', () => { for (const x of tampak()) if (hidup.has(x)) hentikanMik(hidup.get(x)); });
   jendela.once('ready-to-show', () => jendela.show());
-  jendela.on('close', () => { giliran++; aktif = null; for (const id of [...hidup.keys()]) lepas(id); });
+  jendela.on('close', e => {
+    if (unduhan.size && !relakan) {
+      e.preventDefault();
+      const keluar = mauKeluar; mauKeluar = false;
+      if (bertanya) return;
+      bertanya = true;
+      relakanUnduhan().then(y => { bertanya = false; if (!y) return; relakan = true; if (keluar) app.quit(); else jendela?.close(); });
+      return;
+    }
+    if (relakan) for (const d of unduhan.keys()) d.cancel();
+    relakan = false;
+    giliran++; aktif = pasangan = null; for (const id of [...hidup.keys()]) lepas(id);
+  });
   jendela.on('closed', () => { bilah.webContents?.close(); jendela = bilah = null; if (!notifikasiAktif()) app.quit(); });
   jendela.loadURL('sugi://tampilan/index.html');
 }
@@ -391,6 +466,7 @@ if (!app.isPackaged) globalThis.sugiUji = {perbaruiKonten, baki: () => baki};
 app.on('second-instance', (_, a) => { if (catatan && !a.includes('--senyap')) tampilkan(); });
 // Setelah jendela ditutup, yang menentukan lanjut atau keluar ada di buatJendela.
 app.on('window-all-closed', () => {});
+app.on('before-quit', () => { mauKeluar = true; });
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   catatan = new Simpanan(app.getPath('userData'));
@@ -400,12 +476,12 @@ app.whenReady().then(() => {
     if (u.host !== 'tampilan' || (!f.startsWith(akar + path.sep) && path.dirname(f) !== __dirname)) return new Response('', {status: 404});
     return net.fetch(pathToFileURL(f).href).catch(() => new Response('', {status: 404}));
   });
-  bersihkan();
+  bersihkan(); Pembaruan.bersihkan();
   terapkanNotifikasi();
   if (!(process.argv.includes('--senyap') && notifikasiAktif())) buatJendela();
   perbaruiKonten(); periksaKode();
   setInterval(perbaruiKonten, 3 * 3600e3);
   setInterval(periksaKode, 3600e3);
   // Login akun yang terbuka disimpan ke PC tiap 2 detik, supaya tidak hilang bila listrik padam.
-  setInterval(() => { if (aktif) sesi(aktif).cookies.flushStore().catch(() => {}); }, 2000);
+  setInterval(() => { for (const x of tampak()) sesi(x).cookies.flushStore().catch(() => {}); }, 2000);
 });

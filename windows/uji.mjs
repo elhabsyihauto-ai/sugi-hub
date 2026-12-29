@@ -3,13 +3,15 @@ import {_electron} from 'playwright-core';
 import {createServer} from 'node:http';
 import {chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import electron from 'electron';
 const sini = dirname(fileURLToPath(import.meta.url)), win = process.platform === 'win32', gambar = join(sini, 'gambar');
 mkdirSync(gambar, {recursive: true});
-const data = mkdtempSync(join(tmpdir(), 'sugi-')), catat = join(data, 'chrome.txt'), palsu = join(data, 'chrome.sh');
+const data = mkdtempSync(join(tmpdir(), 'sugi-')), unduh = join(data, 'Unduhan'), catat = join(data, 'chrome.txt'), palsu = join(data, 'chrome.sh');
+mkdirSync(unduh);
 writeFileSync(palsu, `#!/bin/bash\nprintf '%s\\t' "$@" >> '${catat}'; echo >> '${catat}'\nfor a in "$@"; do case $a in --user-data-dir=*) mkdir -p "\${a#*=}"; echo x > "\${a#*=}/login";; esac; done\n`);
 if (!win) chmodSync(palsu, 0o755);
 let gagal = 0;
@@ -23,10 +25,11 @@ createServer((q, r) => { let b = ''; q.on('data', x => b += x).on('end', () => {
 const HAL = `<!doctype html><title>Muse tiruan</title><body><p id=s></p><button onclick="document.cookie='masuk=${'${Date.now()}'};max-age=99999;path=/;secure';t()">Login</button><a id=luar href="https://contoh.test/x">luar</a><a id=popup target=_blank href="https://facebook.com/masuk">fb</a><a id=unduh download="foto.txt" href="data:text/plain,halo">u</a><div id=k contenteditable style="min-height:60px;border:1px solid"></div><script>function t(){s.textContent=/masuk/.test(document.cookie)?'SUDAH':'BELUM'}t()</script>`;
 // Kabar dan nomor versi tiruan, supaya tidak bergantung pada isi yang sedang tayang.
 let kabar = [{id: 'k1', tanggal: '1', judul: 'Kabar lama', isi: 'x'}];
-const pasok = (a, nomor) => a.evaluate((_, x) => { Object.assign(globalThis.pasokan, x); return sugiUji.perbaruiKonten(); }, {'kabar.json': JSON.stringify({kabar}), 'windows.json': JSON.stringify({nomor})});
+const PEMASANG = 'pemasang tiruan '.repeat(5000), SIDIK = createHash('sha256').update(PEMASANG).digest('hex');
+const pasok = (a, nomor, sha256 = SIDIK) => a.evaluate((_, x) => { Object.assign(globalThis.pasokan, x); return sugiUji.perbaruiKonten(); }, {'kabar.json': JSON.stringify({kabar}), 'windows.json': JSON.stringify({nomor, sha256}), 'SugiParalel-Windows-v0.1.7.exe': PEMASANG});
 async function mulai(senyap) {
   const a = await _electron.launch({executablePath: electron, args: [...(win ? [] : ['--no-sandbox']), '--use-fake-device-for-media-stream', sini, ...(senyap ? ['--senyap'] : [])], env: {...process.env, SUGI_DATA: join(data, 'profil'), ...(win ? {} : {SUGI_BROWSER: palsu})}});
-  await a.evaluate(({session, shell, app, Notification}, hal) => {
+  await a.evaluate(({session, shell, app, Notification}, [hal, unduh]) => {
     globalThis.notif = []; Notification.prototype.show = function () { notif.push(this); };
     globalThis.pasokan = {};
     session.defaultSession.protocol.handle('https', r => { const t = pasokan[r.url.split('/').pop()]; return new Response(t || '', {status: t ? 200 : 404}); });
@@ -34,9 +37,15 @@ async function mulai(senyap) {
     shell.openExternal = async u => { luar.push(u); };
     shell.showItemInFolder = () => {};
     globalThis.siap = globalThis.siap || new Set();
-    globalThis.tiru = s => { if (siap.has(s)) return; siap.add(s); s.protocol.handle('https', () => new Response(hal, {headers: {'content-type': 'text/html'}})); };
+    globalThis.tiru = s => { if (siap.has(s)) return; siap.add(s); s.protocol.handle('https', r => {
+      const u = new URL(r.url), lampiran = n => ({headers: {'content-type': 'application/octet-stream', 'content-disposition': `attachment; filename="${n}"`}});
+      if (u.pathname === '/video.mp4') return new Response(new Uint8Array(3e6).fill(7), lampiran('video.mp4'));
+      if (u.pathname === '/lambat.mp4') return new Response(new ReadableStream({start(c) { c.enqueue(new Uint8Array(1000)); globalThis.tuntaskan = () => { c.enqueue(new Uint8Array(1000)); c.close(); }; }}), lampiran('lambat.mp4'));
+      return new Response(hal, {headers: {'content-type': 'text/html'}});
+    }); };
+    app.setPath('downloads', unduh);
     app.on('session-created', s => { if (s !== session.defaultSession) tiru(s); });
-  }, HAL);
+  }, [HAL, unduh]);
   if (senyap) return {a};
   const h = await tunggu(async () => { for (const w of a.windows()) if (w.url().endsWith('index.html')) return w; });
   await h.waitForFunction(() => document.getElementById('versi').textContent || !document.getElementById('kunci').hidden);
@@ -91,6 +100,51 @@ const mik = await muse(a, `(async()=>{const p=async o=>{try{window.rekam=await n
 cek('mikrofon Muse diizinkan, kamera ditolak', mik === 'NotAllowedError|NotAllowedError|ya', mik);
 await b.locator('#tab button').first().click(); await tidur(1); await b.locator('#tab button').nth(1).click();
 cek('rekaman berhenti saat pindah akun', await muse(a, 'rekam.getTracks()[0].readyState') === 'ended');
+// ---------- Mengunduh ----------
+const isiUnduh = n => { try { return readFileSync(join(unduh, n)); } catch { return Buffer.alloc(0); } };
+await muse(a, 'location.href="https://muse.ai/video.mp4";0');
+cek('video dari alamat tersimpan utuh', await tunggu(() => isiUnduh('video.mp4').length === 3e6));
+await muse(a, 'location.href="https://muse.ai/video.mp4";0');
+cek('nama yang sama tidak menimpa', await tunggu(() => isiUnduh('video (1).mp4').length === 3e6) && isiUnduh('video.mp4').length === 3e6);
+await muse(a, '{const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([new Uint8Array(2e6)]));l.download="dari-blob.png";l.click()};0');
+cek('foto dari memori halaman (blob) tersimpan', await tunggu(() => isiUnduh('dari-blob.png').length === 2e6));
+await muse(a, 'unduh.click()');
+cek('foto dari data tersimpan', await tunggu(() => isiUnduh('foto.txt').toString() === 'halo'));
+cek('pengguna diberi tahu letaknya', await tunggu(async () => (await b.textContent('#info')).includes('folder Downloads')));
+await foto(b, 'unduh');
+await a.evaluate(({dialog}) => { globalThis.tanya = []; globalThis.jawab = 0; dialog.showMessageBox = async (_, o) => { tanya.push(o.message); return {response: jawab}; }; });
+await muse(a, 'location.href="https://muse.ai/lambat.mp4";0'); await tunggu(() => a.evaluate(() => !!globalThis.tuntaskan));
+await tidur(.5);
+const tutupJendela = () => a.evaluate(({BrowserWindow}) => { setTimeout(() => BrowserWindow.getAllWindows()[0].close(), 20); });
+await tutupJendela();
+cek('menutup saat mengunduh: ditanya dulu, aplikasi tetap terbuka', await tunggu(() => a.evaluate(() => tanya.length === 1 && /Unduhan/.test(tanya[0]))) && await a.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows().length > 0));
+await a.evaluate(() => tuntaskan());
+cek('unduhan itu tetap selesai', await tunggu(() => isiUnduh('lambat.mp4').length === 2000));
+// ---------- Berdampingan ----------
+const letak = () => a.evaluate(({BrowserWindow}) => { const w = BrowserWindow.getAllWindows()[0]; return {l: w.getContentBounds().width, m: w.contentView.children.filter(v => v.getVisible() && v.webContents?.getURL().startsWith('https://muse.ai')).map(v => ({...v.getBounds(), id: v.webContents.id})).sort((p, q) => p.x - q.x)}; });
+await klik(b, '[data-a=samping]');
+let l = await tunggu(async () => { const x = await letak(); return x.m.length === 2 && x; }) || await letak();
+cek('dua akun tampak kiri dan kanan tanpa bertumpuk', l.m.length === 2 && l.m[0].x === 0 && l.m[0].x + l.m[0].width <= l.m[1].x && l.m[1].x + l.m[1].width === l.l, JSON.stringify(l));
+const diSisi = (i, k) => a.evaluate(({webContents}, [id, k]) => webContents.fromId(id).executeJavaScript(k, true), [l.m[i].id, k]);
+cek('loginnya tetap terpisah', [await diSisi(0, 's.textContent'), await diSisi(1, 's.textContent')].sort().join() === 'BELUM,SUDAH');
+cek('mikrofon bisa di kedua sisi', await diSisi(0, 'navigator.mediaDevices.getUserMedia({audio:true}).then(r=>{window.rekam=r;return "ya"},e=>e.name)') === 'ya');
+const aktifNama = () => b.textContent('#tab [aria-current=true]');
+const awalAktif = await aktifNama();
+await a.evaluate(({webContents}, id) => webContents.fromId(id).focus(), l.m[0].id);
+const pindahSisi = await tunggu(async () => await aktifNama() !== awalAktif, 5);
+cek('klik sisi lain memindahkan yang aktif', pindahSisi, awalAktif);
+await foto(b, 'samping');
+await klik(b, '[data-a=tambah]');
+l = await tunggu(async () => { const x = await letak(); return x.m.length === 2 && await b.locator('#tab button').count() === 3 && x; }) || await letak();
+cek('akun ketiga menggantikan sisi yang aktif', l.m.length === 2 && await aktifNama() === 'Muse 3', JSON.stringify(l) + await aktifNama());
+await b.locator('#tab button').nth(1).click(); await tidur(.5);
+await klik(b, '[data-a=samping]');
+cek('kembali satu layar penuh', await tunggu(async () => { const x = await letak(); return x.m.length === 1 && x.m[0].width === x.l; }));
+await b.locator('#tab button').nth(2).click(); await tidur(.3);
+await klik(b, '[data-a=daftar]');
+await h.locator('#akun [data-menu]').nth(2).click(); await klik(h, '#d [data-a=hapus]'); await klik(h, '#d [data-a=ya]');
+await h.locator('#akun .buka').nth(1).click();
+await tunggu(async () => await muse(a, 's.textContent') === 'BELUM');
 await klik(b, '[data-a=skill]');
 cek('tombol Skill membuka daftar untuk Muse 2', await tunggu(async () => (await h.textContent('#untuk')) === 'Untuk Muse 2'));
 await foto(h, 'skill');
@@ -162,7 +216,12 @@ cek('versi sama: tombol versi baru tersembunyi', !await h.isVisible('#versiBaru'
 await pasok(a, 7);
 cek('versi lebih baru: tombolnya muncul', await tunggu(async () => (await h.textContent('#versiBaru')).includes('v0.1.7') && h.isVisible('#versiBaru')));
 await klik(h, '#versiBaru'); await foto(h, 'versi'); await klik(h, '#d [data-a=unduh]');
-cek('tombol unduh membuka pemasang Windows', await tunggu(async () => (await a.evaluate(() => luar)).includes('https://github.com/elhabsyihauto-ai/sugi-hub/releases/download/windows-v0.1.7/SugiParalel-Windows-v0.1.7.exe')));
+const jadi = await tunggu(() => a.evaluate(() => sugiUji.pemasang));
+cek('sekali klik: pemasang terunduh utuh lalu dijalankan', jadi && readFileSync(jadi, 'utf8') === PEMASANG);
+await a.evaluate(() => { delete sugiUji.pemasang; });
+await pasok(a, 7, 'a'.repeat(64)); await klik(h, '#versiBaru'); await klik(h, '#d [data-a=unduh]');
+cek('isi yang tidak cocok tidak pernah dijalankan', await tunggu(async () => (await a.evaluate(() => luar)).length > 0) && !await a.evaluate(() => sugiUji.pemasang) && !existsSync(jadi));
+cek('gantinya: pemasang dibuka lewat browser', await tunggu(async () => (await a.evaluate(() => luar)).includes('https://github.com/elhabsyihauto-ai/sugi-hub/releases/download/windows-v0.1.7/SugiParalel-Windows-v0.1.7.exe')));
 const jumlah = () => a.evaluate(() => notif.length);
 kabar.unshift({id: 'k2', tanggal: '2', judul: 'Kabar dua', isi: 'x'}); await pasok(a, 7);
 cek('notifikasi mati: tidak ada pemberitahuan', await jumlah() === 0);
