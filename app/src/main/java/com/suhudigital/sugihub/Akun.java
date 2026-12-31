@@ -13,10 +13,21 @@ import org.json.JSONObject;
 final class Akun {
     private final SharedPreferences p;
     private JSONArray daftar;
+    /** Daftarnya hilang atau tidak terbaca, berbeda dari daftar yang memang dikosongkan pengguna. */
+    private boolean rusak;
 
     Akun(Context c) {
         p = c.getSharedPreferences("akun", Context.MODE_PRIVATE);
-        try { daftar = new JSONArray(p.getString("daftar", "[]")); } catch (JSONException e) { daftar = new JSONArray(); }
+        try { daftar = new JSONArray(p.getString("daftar", "")); } catch (JSONException e) { daftar = new JSONArray(); rusak = true; }
+    }
+
+    boolean rusak() { return rusak; }
+
+    /** Menyusun ulang daftar dari data login yang masih ada di HP, supaya loginnya tidak dianggap sampah lalu terhapus. */
+    synchronized void pulihkan(List<String> profil) {
+        for (String n : profil) if (n.startsWith("akun-") && !ada(n)) tambah(n);
+        rusak = false;
+        simpan();
     }
 
     synchronized String json() { return daftar.toString(); }
@@ -41,9 +52,10 @@ final class Akun {
         }
     }
 
-    synchronized String tambah() {
+    synchronized String tambah() { return tambah("akun-" + UUID.randomUUID()); }
+
+    private String tambah(String id) {
         int n = nomorKosong();
-        String id = "akun-" + UUID.randomUUID();
         try {
             daftar.put(new JSONObject().put("id", id).put("nama", "Muse " + n).put("catatan", "")
                 .put("kuota", false).put("dibuka", 0).put("pasang", new JSONObject()));

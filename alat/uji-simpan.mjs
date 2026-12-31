@@ -36,5 +36,13 @@ for (const n of [1, 3, 4]) {
 rumah(); await tidur(2); adb('reboot'); await tidur(5); adb('wait-for-device'); for (let i = 0; i < 90; i++) { try { if (sh('getprop sys.boot_completed') === '1') break; } catch { /* belum */ } await tidur(2); }
 await tidur(15); buka(); await siap(); await tidur(2);
 for (let i = 0; i < N; i++) await periksa(i, 'setelah HP dinyalakan ulang', ['baru', 'dadakan', 'a2', 'dadakan', 'dadakan'][i]);
+
+// Daftar akun rusak: data login tidak boleh dianggap sampah lalu terhapus.
+for (const [ket, perintah] of [['hilang', 'rm shared_prefs/akun.xml'], ['tidak terbaca', 'sh -c "echo rusak > shared_prefs/akun.xml"']]) {
+  sh(`am force-stop ${PKG}`); sh(`run-as ${PKG} ${perintah}`); buka(); await siap(); await tidur(2);
+  const n = await js(DAFTAR, 'segar();D.akun.length'), ada = [];
+  for (let i = 0; i < n; i++) { await pilih(i); ada.push(await muse(BACA)); }
+  cek(`daftar akun ${ket}: semua login kembali`, n === N && ada.map(x => String(x).split(',')[0]).sort().join() === 'a2,baru,dadakan,dadakan,dadakan', JSON.stringify(ada));
+}
 cek('tidak ada crash', !sh('logcat -d -b crash || true').includes(`Process: ${PKG}`));
 process.exitCode = gagal ? 1 : 0;

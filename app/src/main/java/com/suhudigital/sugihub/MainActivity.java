@@ -94,7 +94,7 @@ public class MainActivity extends Activity {
         akun = new Akun(this);
         unduhan = new Unduhan(this);
         didukung = WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE);
-        if (didukung) bersihkanProfil();
+        if (didukung) { if (akun.rusak()) akun.pulihkan(ProfileStore.getInstance().getAllProfileNames()); bersihkanProfil(); }
 
         FrameLayout akar = new FrameLayout(this);
         akar.setBackgroundColor(DASAR);
@@ -274,6 +274,8 @@ public class MainActivity extends Activity {
                     .put("nomor", BuildConfig.VERSION_CODE).put("terbaru", getSharedPreferences("rilis", MODE_PRIVATE).getInt("terbaru", 0)).toString();
             } catch (JSONException e) { return "{}"; }
         }
+        @JavascriptInterface public String riwayatLogin() { return RiwayatLogin.json(MainActivity.this); }
+        @JavascriptInterface public void salinRiwayat(String t) { runOnUiThread(() -> { salinTeks(potong(t, 8000)); pesan("Catatan disalin."); }); }
         @JavascriptInterface public String katalog() { return Konten.baca(MainActivity.this, "katalog.json"); }
         @JavascriptInterface public String kabar() { return Konten.baca(MainActivity.this, "kabar.json"); }
         @JavascriptInterface public void tambah() { runOnUiThread(() -> { if (didukung) { String id = akun.tambah(); if (id != null) buka(id); } }); }
@@ -473,7 +475,12 @@ public class MainActivity extends Activity {
                 return true;
             }
             @Override public void onPageFinished(WebView v, String u) { profil.getCookieManager().flush(); if (v == kini()) tulisAlamat(v); }
-            @Override public void doUpdateVisitedHistory(WebView v, String u, boolean r) { if (v == kini()) tulisAlamat(v); }
+            @Override public void doUpdateVisitedHistory(WebView v, String u, boolean r) {
+                // Baru saja login: langsung disimpan ke HP, tidak menunggu halamannya selesai dimuat.
+                JSONObject a = akun.cari(id);
+                if (a != null && RiwayatLogin.catat(MainActivity.this, id, a.optString("nama"), u, profil.getCookieManager())) penyimpan.execute(profil.getCookieManager()::flush);
+                if (v == kini()) tulisAlamat(v);
+            }
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (r.isForMainFrame() && v == kini()) pesan("Muse tidak bisa dibuka. Periksa internet, lalu ketuk Muat ulang.");
             }
@@ -522,6 +529,7 @@ public class MainActivity extends Activity {
         if (w == null) return;
         Profile p = ProfileStore.getInstance().getProfile(id);
         if (p != null) { android.webkit.CookieManager c = p.getCookieManager(); penyimpan.execute(c::flush); }
+        unduhan.ditutup(w);
         wadah.removeView(w);
         w.destroy();
     }
@@ -551,6 +559,7 @@ public class MainActivity extends Activity {
         lepas(id);
         jejak.remove(id);
         akun.hapus(id);
+        RiwayatLogin.lupakan(this, id);
         if (didukung) {
             Profile p = ProfileStore.getInstance().getProfile(id);
             if (p != null) {
@@ -605,7 +614,7 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int kode, String[] izin, int[] hasil) {
         super.onRequestPermissionsResult(kode, izin, hasil);
-        if (kode == 8) { js("segar()"); return; }
+        if (kode == 8) { unduhan.izinDijawab(hasil.length > 0 && hasil[0] == PackageManager.PERMISSION_GRANTED); return; }
         if (kode != 9) return;
         menungguIzin = false;
         boolean ya = mikrofonDiizinkan();
@@ -781,7 +790,7 @@ public class MainActivity extends Activity {
         ((ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Sugi", t));
     }
 
-    void pesan(String t) { runOnUiThread(() -> Toast.makeText(this, t, Toast.LENGTH_LONG).show()); }
+    void pesan(String t) { if (BuildConfig.DEBUG) android.util.Log.i("SugiPesan", t); runOnUiThread(() -> Toast.makeText(this, t, Toast.LENGTH_LONG).show()); }
 
     private TextView tulisan(String t, int ukuran, int warna) {
         TextView v = new TextView(this);
@@ -831,6 +840,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         utas.removeCallbacksAndMessages(null);
         for (String id : new ArrayList<>(terbuka.keySet())) lepas(id);
+        unduhan.tutup();
         penyimpan.shutdown();
         if (tampilan != null) { ((ViewGroup) tampilan.getParent()).removeView(tampilan); tampilan.destroy(); }
         super.onDestroy();
