@@ -114,12 +114,20 @@ const baris = (a, j, k, c) => `<button class="r ${c || ''}" data-a="${a}"><b>${j
 function menuAkun(id) {
   const a = cariAkun(id); if (!a) return;
   dialog(`<h2>${aman(a.nama)}</h2>` + baris('nama', '✏️ Ganti nama') + baris('catatan', '📝 Tulis catatan', 'Tampil di bawah nama. Jangan tulis sandi.')
+    + (S.riwayatLogin ? baris('riwayat', '🧾 Catatan login', 'Kapan akun masuk dan keluar') : '')
     + baris('kuota', a.kuota ? '✅ Hapus tanda kuota habis' : '⏳ Kuota habis', a.kuota ? '' : 'Hanya tanda pengingat di kartu ini') + baris('hapus', '🗑️ Hapus akun dari aplikasi', 'Akun Muse aslinya tidak terhapus', 'x'), {
     nama: () => isian('Ganti nama', a.nama, 30, false, t => S.nama(id, t)),
     catatan: () => isian('Tulis catatan', a.catatan, 120, true, t => S.catatan(id, t)),
+    riwayat: riwayatLogin,
     kuota: () => { S.kuota(id, !a.kuota); tutup(); },
     hapus: () => dialog(`<h2>Hapus ${aman(a.nama)}?</h2><p>Login, nama, dan catatannya hilang dari HP ini. Akun Muse aslinya tetap ada dan bisa ditambahkan lagi.</p>` + baris('ya', 'Ya, hapus dari aplikasi', '', 'x'), {ya: () => { S.hapus(id); tutup(); }})
   });
+}
+/** Untuk melacak kenapa akun keluar. Isinya hanya waktu dan jumlah data login, tanpa email dan sandi. */
+function riwayatLogin() {
+  const l = JSON.parse(S.riwayatLogin()).reverse().map(x => `${new Date(x.waktu).toLocaleString('id-ID', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})} · ${x.nama} · ${x.ke === 'login' ? 'ke halaman login' : 'masuk ke Muse'} · data ${x.muse}/${x.meta}`);
+  dialog(`<h2>Catatan login</h2><p>Kalau akun keluar sendiri, salin catatan ini lalu kirim ke admin. Isinya tanpa email dan sandi.</p>${l.length ? '<button class="emas" data-a="salin">📋 Salin catatan</button>' : ''}<pre id="isi">${aman(l.join('\n') || 'Belum ada catatan.')}</pre>`,
+    {salin: () => S.salinRiwayat(`Sugi Paralel v${D.versi}\n` + l.join('\n'))});
 }
 function isian(judul, nilai, maks, panjang, simpan) {
   dialog(`<h2>${judul}</h2>${panjang ? `<textarea id="isian" rows="3" maxlength="${maks}"></textarea>` : `<input id="isian" maxlength="${maks}">`}<button class="emas" data-a="simpan">Simpan</button>`, {simpan: () => { simpan($('isian').value); tutup(); }});
