@@ -343,7 +343,7 @@ function detailTema(id) {
     if (!a.plugin) return dialog(`<h2>${aman(a.nama)} belum memakai plugin</h2><p>Gaya ini butuh plugin Sugi Claude di akun Claude itu. Pasang sekali saja.</p>` + baris('pasang', '🧩 Pasang plugin') + baris('ada', '✅ Sudah terpasang, lanjutkan'), {pasang: () => panduanClaude(akun), ada: () => { ubahAkunClaude(akun, {plugin: true, versi: T.versi}); mulai(akun); }});
     ingat('terakhir-claude', [id, ...(ingat('terakhir-claude') || []).filter(y => y !== id)].slice(0, 3)); tutup(); bukaAkunClaude(akun, x.kalimat);
   };
-  dialog(`${stikerTema(x)}<h2>${aman(x.judul)}</h2><p>${aman(x.ringkas)}</p>${Array.isArray(x.siapkan) && x.siapkan.length ? `<h3>Siapkan dulu</h3><ul>${x.siapkan.map(s => `<li>${aman(s)}</li>`).join('')}</ul>` : ''}<button class="emas" data-a="mulai">💬 Mulai di Claude</button><p>Di Claude, lampirkan berkas suaranya lewat tombol <b>+</b>, lalu tekan <b>Kirim</b>. Kalau kolomnya kosong, tekan lama di kolom itu dan pilih Tempel.</p>`,
+  dialog(`${stikerTema(x)}<h2>${aman(x.judul)}</h2><p>${aman(x.ringkas)}</p>${Array.isArray(x.siapkan) && x.siapkan.length ? `<h3>Cara mulai</h3><ul>${x.siapkan.map(s => `<li>${aman(s)}</li>`).join('')}</ul>` : ''}<button class="emas" data-a="mulai">💬 Mulai di Claude</button><p>Di Claude, tekan <b>Kirim</b>. Berkas dilampirkan dulu lewat tombol <b>+</b>. Kalau kolomnya kosong, tekan lama di kolom itu dan pilih Tempel.</p>`,
     {mulai: () => C.length === 1 ? mulai(C[0].id) : dialog('<h2>Mulai di akun yang mana?</h2>' + C.map((a, i) => baris(i, aman(a.nama), TC[a.tempat] + (a.plugin ? ' · 🧩 Plugin' : ''))).join(''), Object.fromEntries(C.map((a, i) => [i, () => mulai(a.id)])))});
 }
 muatTema();
