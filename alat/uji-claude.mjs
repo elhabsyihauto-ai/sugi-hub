@@ -70,7 +70,7 @@ const tema = () => js(DAFTAR, '[...document.querySelectorAll("#daftarTema .k b")
 const ulangTema = async () => { await js(DAFTAR, 'waktuTema=0;perbaruiTema();1'); await tidur(3); };
 await ketuk('#temaClaude'); await ulangTema(); cek('loker kosong: diberi tahu', /belum tersedia/.test(await js(DAFTAR, '$("daftarTema").textContent')));
 loker['claude-tema'] = TEMA; loker['claude-gambar'] = 'berkas:gambar-uji.json'; simpanan['gambar-uji.json'] = JSON.stringify({versi: 'g1', isi: {horor: GAMBAR}}); await ulangTema();
-cek('tema muncul sesuai isi loker', await tema() === 'Cerita horor,Iklan produk', await tema()); potret('claudetema');
+cek('tema muncul sesuai isi loker', await tema() === 'Cerita horor,Iklan produk', await tema()); cek('kartu gaya di tengah menyala', await js(DAFTAR, 'document.querySelectorAll("#daftarTema .pusat").length') === 1 && await js(DAFTAR, '!!document.querySelector("#daftarTema .k").style.transform')); potret('claudetema');
 cek('gambar tampil, yang belum ada memakai emoji', await js(DAFTAR, '[...document.querySelectorAll("#daftarTema .st")].map(x=>(x.querySelector("img")?.naturalWidth||0)+x.textContent).join()') === '1👻,0🛍️');
 const nGambar = () => minta.filter(x => x.includes('claude-gambar')).length, g0 = nGambar(); await ulangTema(); cek('gambar tidak diambil ulang bila sama', nGambar() === g0);
 await js(DAFTAR, '$("cariTema").value="seram";$("cariTema").oninput();1'); cek('pencarian tema', await tema() === 'Cerita horor', await tema()); await js(DAFTAR, '$("cariTema").value="";$("cariTema").oninput();1');

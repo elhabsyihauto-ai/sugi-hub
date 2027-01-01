@@ -185,7 +185,7 @@ $('pintuEleven').onclick = () => S.bukaEleven();
 $('pintuClaude').onclick = () => { pindah('claude'); segar(); perbaruiTema(); };
 $('temaClaude').onclick = () => { katTema = 'Semua'; $('cariTema').value = ''; pindah('tema'); gambarTema(); perbaruiTema(); };
 $('cariTema').oninput = () => gambarTema();
-$('chipsTema').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { katTema = b.dataset.k; gambarTema(); } });
+$('chipsTema').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; katTema = b.dataset.k; const x = $('chipsTema').scrollLeft; gambarTema(); $('chipsTema').scrollLeft = x; scrollTo(0, 0); });
 $('daftarTema').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) detailTema(b.dataset.s); });
 $('tambahClaude').onclick = () => tambahClaude();
 $('pluginClaude').onclick = () => C.length === 1 ? panduanClaude(C[0].id) : dialog('<h2>Pasang di akun Claude yang mana?</h2>' + C.map((a, i) => baris(i, aman(a.nama), TC[a.tempat] + (a.plugin ? ' · 🧩 Plugin' : ''))).join(''), Object.fromEntries(C.map((a, i) => [i, () => panduanClaude(a.id)])));
@@ -334,6 +334,7 @@ function gambarTema() {
   let h = katTema === 'Semua' && !q ? grup('Terakhir dipakai', (ingat('terakhir-claude') || []).map(i => T.tema.find(x => x.id === i)).filter(Boolean)) : '';
   for (const k of kats.slice(1)) h += grup(k, T.tema.filter(x => jenis(x) === k && (katTema === 'Semua' || k === katTema) && (!q || [x.judul, x.ringkas, k].join(' ').toLowerCase().includes(q))));
   $('daftarTema').innerHTML = h || `<p style="padding:24px 0">${T.tema.length ? 'Tidak ada gaya yang cocok. Coba kata lain.' : sebabTema < 0 ? 'Daftar gaya belum bisa diambil. Cek internet, lalu buka lagi.' : 'Daftar gaya belum tersedia.'}</p>`;
+  ukurFokus();
 }
 function detailTema(id) {
   const x = T.tema.find(s => s.id === id); if (!x) return;
@@ -383,17 +384,17 @@ $('isiKabar').addEventListener('click', e => { const b = e.target.closest('[data
 document.querySelectorAll('[data-mundur]').forEach(b => { b.onclick = kembali; });
 setInterval(() => { if (!document.hidden && !$('dlg').open) { gambarAwal(); gambarFlow(); gambarAkunGpt(); } }, 60000);
 
-// Efek fokus tengah: kartu skill di tengah layar maju dan menyala, yang jauh mengecil ke kanan.
+// Efek fokus tengah, untuk daftar skill dan daftar gaya Claude: kartu di tengah layar maju dan menyala, yang jauh mengecil ke kanan.
 let letak = [], jadwal = 0;
 const tenang = matchMedia('(prefers-reduced-motion: reduce)');
 function ukurFokus() {
-  letak = [...document.querySelectorAll('#daftar .k')].map(e => { let y = 0; for (let n = e; n; n = n.offsetParent) y += n.offsetTop; return {e, y: y + e.offsetHeight / 2}; });
+  letak = [...document.querySelectorAll(layar === 'tema' ? '#daftarTema .k' : '#daftar .k')].map(e => { let y = 0; for (let n = e; n; n = n.offsetParent) y += n.offsetTop; return {e, y: y + e.offsetHeight / 2}; });
   fokus();
 }
 function fokus() {
   jadwal = 0;
-  if (layar !== 'skill' || !letak.length || tenang.matches) return;
-  const s = scrollY, atas = document.querySelector('#skill .bar').offsetHeight, sisa = document.documentElement.scrollHeight - innerHeight - s;
+  if ((layar !== 'skill' && layar !== 'tema') || !letak.length || tenang.matches) return;
+  const s = scrollY, atas = document.querySelector(`#${layar} .bar`).offsetHeight, sisa = document.documentElement.scrollHeight - innerHeight - s;
   // Di ujung daftar, garis fokus bergeser supaya kartu pertama dan terakhir juga kebagian.
   let garis = (atas + innerHeight) / 2;
   garis += (letak[0].y - garis) * Math.max(0, 1 - s / 300);
@@ -408,7 +409,7 @@ function fokus() {
   });
 }
 addEventListener('scroll', () => { jadwal ||= requestAnimationFrame(fokus); }, {passive: true});
-addEventListener('resize', () => { if (layar === 'skill') ukurFokus(); });
+addEventListener('resize', () => { if (layar === 'skill' || layar === 'tema') ukurFokus(); });
 
 // Dinding gambar di belakang menu. Urutannya sengaja: gambar manusia selalu diselingi gambar fantasi atau benda.
 const LATAR = [58,20,4,51,16,45,7,48,19,18,61,15,32,22,55,10,43,59,38,44,30,53,12,42,60,11,3,6,56,41,29,46,27,33,35,54,9,8,47,2,5,13,52,21,24,62,1,26,28,50,25,34,49,36,23,17,63,40,37,57,14,39,31];
