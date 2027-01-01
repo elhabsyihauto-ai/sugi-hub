@@ -42,3 +42,7 @@ Pemilik proyek pemula dan bekerja dari HP. Jawab dalam bahasa Indonesia sederhan
 ## Aturan
 - Jangan pernah menaruh kunci tanda tangan atau sandinya di repo. Jangan mengganti kunci: APK dengan kunci lain tidak bisa memperbarui yang sudah terpasang.
 - Belum pernah diuji di perangkat asli sebelum rakitan pertama. Bila rakitan GitHub gagal, baca log langkah "Rakit" lalu perbaiki.
+
+## Catatan untuk versi berikutnya (disetujui pemilik untuk dicatat, belum dikerjakan)
+- Cek versi baru juga saat member kembali ke aplikasi (`onResume`), paling sering sekali per jam. Sampai v1.0.27, `perbaruiKonten()` hanya dipanggil di `onCreate`, jadi aplikasi yang dibiarkan terbuka di latar belakang terlambat menampilkan tombol "Versi baru".
+- Status: v1.0.27 resmi untuk member sejak 2 Januari 2027.
