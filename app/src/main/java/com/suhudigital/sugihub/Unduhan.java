@@ -98,6 +98,37 @@ final class Unduhan {
         else if (!l.isEmpty()) m.pesan("Gagal menyimpan: izin penyimpanan belum diberikan. Unduh lagi, lalu pilih Izinkan.");
     }
 
+    // ---------- Plugin Sugi Studio: diambil dari server memakai kode member ----------
+
+    void simpanPlugin(String nama) {
+        if (Build.VERSION.SDK_INT < 29 && m.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            menunggu.add(() -> simpanPlugin(nama));
+            if (menunggu.size() == 1) m.requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 8);
+            return;
+        }
+        new Thread(() -> {
+            Kiriman k = new Kiriman(null, "application/zip");
+            k.nama = nama.equals("gpt") ? "sugi-gpt.zip" : "Sugi-claude-video.zip";
+            int r;
+            try {
+                byte[] b = Kunci.plugin(m.getApplicationContext(), nama);
+                if (b != null) {
+                    // Berkas lama yang pernah disimpan aplikasi ini diganti, supaya tidak ada dua yang membingungkan.
+                    if (Build.VERSION.SDK_INT >= 29) m.getContentResolver().delete(MediaStore.Downloads.EXTERNAL_CONTENT_URI, MediaStore.MediaColumns.DISPLAY_NAME + "=?", new String[]{k.nama});
+                    k.tulis(b);
+                    k.jadikan();
+                }
+                r = b == null ? 0 : 1;
+            } catch (Exception e) {
+                android.util.Log.e("SugiParalel", "Plugin gagal", e);
+                k.buang();
+                r = -1;
+            }
+            final int hasil = r;
+            utas.post(() -> { if (!m.isDestroyed()) m.js("hasilPlugin(" + hasil + ")"); });
+        }).start();
+    }
+
     // ---------- Alamat https: dikerjakan pengunduh bawaan Android ----------
 
     private DownloadManager pengunduh() { return (DownloadManager) m.getSystemService(Context.DOWNLOAD_SERVICE); }
@@ -272,6 +303,8 @@ final class Unduhan {
         final WebView asal;
         String mime;
         int jenis = LAIN;
+        /** Diisi bila nama berkasnya sudah ditentukan. */
+        String nama;
         private OutputStream keluar;
         private Uri tujuan;
         private File berkas;
@@ -288,7 +321,7 @@ final class Unduhan {
             if (mime.isEmpty()) mime = "application/octet-stream";
             jenis = jenis(mime);
             String akhiran = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime);
-            String nama = "muse-" + System.currentTimeMillis() + "-" + UUID.randomUUID().toString().substring(0, 4) + (akhiran == null ? "" : "." + akhiran);
+            String nama = this.nama != null ? this.nama : "muse-" + System.currentTimeMillis() + "-" + UUID.randomUUID().toString().substring(0, 4) + (akhiran == null ? "" : "." + akhiran);
             if (Build.VERSION.SDK_INT >= 29) {
                 ContentValues v = new ContentValues();
                 v.put(MediaStore.MediaColumns.DISPLAY_NAME, nama);

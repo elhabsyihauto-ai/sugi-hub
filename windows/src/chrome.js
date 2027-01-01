@@ -7,7 +7,7 @@ const semua = (...x) => [di('ProgramFiles', ...x), di('ProgramW6432', ...x), di(
 /** Chrome dulu. Edge selalu ada di Windows dan bekerja dengan cara yang sama. SUGI_BROWSER hanya untuk uji. */
 const browser = () => (!app.isPackaged && process.env.SUGI_BROWSER) || ada(semua('Google', 'Chrome', 'Application', 'chrome.exe')) || ada(semua('Microsoft', 'Edge', 'Application', 'msedge.exe'));
 const folder = () => path.join(app.getPath('userData'), 'ruang');
-const sahRuang = r => /^(flow|gpt)-[a-z0-9]{1,40}$/.test(r);
+const sahRuang = r => /^(flow|gpt|claude)-[a-z0-9]{1,40}$/.test(r);
 
 function jalankan(f, a) {
   return new Promise(y => {

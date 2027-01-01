@@ -28,6 +28,7 @@ ubah('index.html', [
   ['muncul di HP tanpa', 'muncul di PC tanpa'],
   ['<small>Dibuka lewat Chrome</small>', '<small>Tiap akun punya jendela Chrome sendiri</small>'],
   ['<small>Maksimal 3 akun</small>', '<small>Tiap akun punya jendela Chrome sendiri</small>'],
+  ['>Paling banyak 3 akun</small>', '>Tiap akun punya jendela Chrome sendiri</small>'],
   ['<button class="lebar" id="masukGoogle">🔑 Login akun Google di Chrome</button>', '<button id="masukGoogle" hidden></button>'],
 ]);
 ubah('aplikasi.js', [
@@ -49,10 +50,20 @@ ubah('aplikasi.js', [
   ['S.bukaGpt(skill, a.plugin && !lengkap, a.tempat)', 'S.bukaGpt(skill, a.plugin && !lengkap, a.id)'],
   ['S.pluginGpt(a.tempat)', 'S.pluginGpt(a.id)'],
   ["if (a.tempat !== 'chrome' || P.some(x => x.tempat === 'app')) return tutup();", 'return tutup();'],
-  ['dari admin ke HP. Jangan diekstrak.', 'dari admin ke PC. Jangan diekstrak.'],
   ["${a.tempat === 'app' ? ', dengan akun yang sama seperti di aplikasi ChatGPT. Kalau Chrome sudah memakai akun lain, buka <b>chatgpt.com/plugins</b> di tab Samaran' : ''}", ''],
   ['<li>Di menu ${br}, nyalakan <b>Situs desktop</b>. Tanpa ini, tempat mengunggahnya tidak muncul.</li>', ''],
   ['<li>Matikan lagi <b>Situs desktop</b>, lalu kembali ke sini.</li>', '<li>Kembali ke sini, lalu klik <b>Sudah terpasang</b>.</li>'],
+  // Claude
+  ["TC_AWAL = 'app'", "TC_AWAL = 'chrome'"],
+  ["baris(t, TC[t], t === 'edge' ? 'Gratis di Play Store' : '')", 'baris(t, TC[t])'],
+  ["\n    + baris('tempat', '📍 Ganti tempat membuka', 'Sekarang: ' + TC[a.tempat])", ''],
+  ['hidden = C.length >= 3;', 'hidden = C.length >= 20;'],
+  ['S.bukaClaude(a.tempat, kalimat)', 'S.bukaClaude(a.id, kalimat)'],
+  ['Kalau kolomnya kosong, tekan lama di kolom itu dan pilih Tempel.', 'Kalau kolomnya kosong, klik kolomnya, lalu tekan <b>Ctrl + V</b>.'],
+  ['S.halamanPluginClaude(a.tempat)', 'S.halamanPluginClaude(a.id)'],
+  [' Kalau tidak ada, nyalakan <b>Situs desktop</b> di menu browser.', ''],
+  ["'Akun Claude dan loginnya tidak berubah'", "'Akun Claude aslinya tidak terhapus'"],
+  ['Hanya hilang dari daftar ini. Akun Claude dan loginnya tidak berubah.', 'Nama dan loginnya hilang dari PC ini. Akun Claude aslinya tetap ada dan bisa ditambahkan lagi.'],
   ['Kalau kolomnya kosong, tekan lama, pilih Tempel, lalu kirim.', 'Kalau kolomnya kosong, klik kolomnya, tekan <b>Ctrl + V</b>, lalu kirim.'],
 ]);
 const e = process.env;

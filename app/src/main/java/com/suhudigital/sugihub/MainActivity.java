@@ -264,7 +264,7 @@ public class MainActivity extends Activity {
         return w;
     }
 
-    private void js(String kode) { tampilan.evaluateJavascript(kode, null); }
+    void js(String kode) { tampilan.evaluateJavascript(kode, null); }
 
     /** Hanya tersambung ke halaman milik aplikasi, tidak pernah ke halaman Muse. */
     private final class Jembatan {
@@ -323,14 +323,14 @@ public class MainActivity extends Activity {
                 // Aturan lengkap belum terbukti terisi utuh di aplikasi ChatGPT, jadi di sana cukup ditempel.
                 boolean tempel = tempat.equals("app") && !singkat;
                 if (tempat.equals("app") && bukaDi(Uri.parse(tempel ? CHATGPT : alamat), APP_CHATGPT, null)) terisi &= !tempel;
-                else if (tempat.equals("edge")) { if (!bukaEdge(Uri.parse(alamat))) return; }
+                else if (tempat.equals("edge")) { if (!bukaEdge(Uri.parse(alamat), "gpt")) return; }
                 else bukaChrome(Uri.parse(alamat), "gpt");
                 if (!skill.isEmpty()) pesan(terisi ? "Tekan Kirim di ChatGPT. Kalau kolomnya kosong, tekan lama lalu Tempel." : "Skill disalin. Tekan lama di kolom chat, pilih Tempel, lalu kirim.");
             });
         }
         /** Halaman plugin ChatGPT, tempat pengguna mengunggah plugin Sugi Studio sendiri. Aplikasi ChatGPT tidak punya halaman ini, jadi lewat Chrome. */
         @JavascriptInterface public void pluginGpt(String tempat) {
-            runOnUiThread(() -> { Uri u = Uri.parse(CHATGPT + "plugins"); if (tempat.equals("edge")) bukaEdge(u); else bukaChrome(u, "gpt"); });
+            runOnUiThread(() -> { Uri u = Uri.parse(CHATGPT + "plugins"); if (tempat.equals("edge")) bukaEdge(u, "gpt"); else bukaChrome(u, "gpt"); });
         }
         /** Pintu ke aplikasi lain. Aplikasinya hanya dibuka, tidak ada data yang dikirim. */
         /** Canvas Gemini berisi Sugi Studio AI. Selalu lewat Chrome, karena login Google ada di sana. */
@@ -341,7 +341,30 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void bukaCapcut() { runOnUiThread(() -> { if (!bukaAplikasi("com.lemon.lvoverseas")) { pesan("CapCut belum terpasang."); bukaLuar(Uri.parse(PLAY + "com.lemon.lvoverseas")); } }); }
-        @JavascriptInterface public void bukaClaude() { runOnUiThread(() -> { if (!bukaAplikasi("com.anthropic.claude")) bukaLuar(Uri.parse("https://claude.ai/")); }); }
+        @JavascriptInterface public String akunClaude() { return getSharedPreferences("flow", MODE_PRIVATE).getString("claude", ""); }
+        @JavascriptInterface public void simpanAkunClaude(String daftar) { getSharedPreferences("flow", MODE_PRIVATE).edit().putString("claude", daftar).apply(); }
+        /** tempat = "app", "chrome", atau "edge": tiap tempat menyimpan login Claude sendiri. Tanpa aplikasinya, jatuh ke Chrome. */
+        @JavascriptInterface public void bukaClaude(String tempat, String kalimat) {
+            runOnUiThread(() -> {
+                boolean isi = !kalimat.isEmpty(), app = tempat.equals("app") && bukaAplikasi("com.anthropic.claude");
+                if (isi) salinTeks(kalimat);
+                if (!app) bukaClaudeWeb(isi ? "new?q=" + Uri.encode(kalimat) : "", tempat);
+                // Mengisi kolom chat di aplikasi Claude belum terbukti, jadi di sana cukup ditempel.
+                if (isi) pesan(app ? "Kalimatnya disalin. Tekan lama di kolom chat, pilih Tempel, lalu Kirim." : "Tekan Kirim di Claude. Kalau kolomnya kosong, tekan lama lalu Tempel.");
+            });
+        }
+        @JavascriptInterface public String tema() { return Konten.simpanan(MainActivity.this, "tema-claude.json"); }
+        @JavascriptInterface public String gambarTema() { return Konten.simpanan(MainActivity.this, "gambar-claude.json"); }
+        @JavascriptInterface public void perbaruiTema() {
+            new Thread(() -> { int r = Kunci.perbaruiTema(getApplicationContext()); runOnUiThread(() -> { if (!isDestroyed()) js("hasilTema(" + r + ")"); }); }).start();
+        }
+        @JavascriptInterface public void halamanPluginClaude(String tempat) { runOnUiThread(() -> bukaClaudeWeb("customize/plugins", tempat)); }
+        /** nama = "gpt" atau "claude". File ZIP-nya hanya ada di server dan hanya untuk kode member yang aktif. */
+        @JavascriptInterface public void simpanPlugin(String nama) {
+            if (!nama.equals("gpt") && !nama.equals("claude")) return;
+            runOnUiThread(() -> unduhan.simpanPlugin(nama));
+        }
+        private void bukaClaudeWeb(String jalur, String tempat) { Uri u = Uri.parse("https://claude.ai/" + jalur); if (tempat.equals("edge")) bukaEdge(u, "claude"); else bukaChrome(u, "claude"); }
         @JavascriptInterface public void bukaSuno() { runOnUiThread(() -> { if (!bukaAplikasi("com.suno.android")) bukaLuar(Uri.parse("https://suno.com/")); }); }
         @JavascriptInterface public void bukaEleven() { runOnUiThread(() -> { if (!bukaAplikasi("io.elevenlabs.coreapp")) bukaLuar(Uri.parse("https://elevenlabs.io/")); }); }
         @JavascriptInterface public void masukGoogle() { runOnUiThread(() -> bukaChrome(Uri.parse("https://accounts.google.com/AddSession"), "masuk")); }
@@ -728,9 +751,9 @@ public class MainActivity extends Activity {
         try { startActivity(i); return true; } catch (ActivityNotFoundException | SecurityException e) { return false; }
     }
 
-    private boolean bukaEdge(Uri u) {
-        if (bukaDi(u, EDGE, "gpt")) return true;
-        pesan("Microsoft Edge belum terpasang. Pasang dulu, lalu login ChatGPT di sana.");
+    private boolean bukaEdge(Uri u, String tab) {
+        if (bukaDi(u, EDGE, tab)) return true;
+        pesan("Microsoft Edge belum terpasang. Pasang dulu, lalu login akunnya di sana.");
         bukaLuar(Uri.parse(PLAY + EDGE));
         return false;
     }

@@ -17,7 +17,7 @@ createServer((q, r) => { let t = ''; q.on('data', x => t += x); q.on('end', () =
 try { adb('uninstall', PKG); } catch { /* belum terpasang */ }
 sh('logcat -c'); adb('install', process.argv[2]); adb('reverse', 'tcp:8787', 'tcp:8787');
 const siap = async () => { for (let i = 0; i < 40; i++) { if (await js(DAFTAR, 'typeof S==="object"&&document.readyState==="complete"')) return true; await tidur(1); } return false; };
-const terlihat = () => js(DAFTAR, '["pintu","awal","flow","gpt","skill","kabar","kunci"].filter(x=>!$(x).hidden).join()');
+const terlihat = () => js(DAFTAR, '["pintu","awal","flow","gpt","claude","tema","skill","kabar","kunci"].filter(x=>!$(x).hidden).join()');
 const isi = async k => { await js(DAFTAR, `$("kode").value=${JSON.stringify(k)};$("bukaKunci").click();1`); for (let i = 0; i < 25 && await js(DAFTAR, '$("bukaKunci").disabled'); i++) await tidur(1); return js(DAFTAR, '$("salahKode").textContent'); };
 const matikan = async () => { rumah(); for (let i = 0; i < 20 && pid(); i++) { await tidur(1); sh(`am kill ${PKG}`); } return !pid(); };
 // Muse yang terbuka menahan aplikasi tetap hidup, jadi di sini perlu ditutup paksa supaya berkas yang diubah terbaca.

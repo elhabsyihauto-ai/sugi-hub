@@ -1,7 +1,7 @@
 'use strict';
 const S = window.SugiHub, $ = i => document.getElementById(i);
 const aman = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-let D = {akun: [], didukung: true}, K = {skill: [], aturan: {versi: ''}}, KB = [], F = [], G = [], P = [], gpt = false, layar = 'pintu', asalKabar = 'pintu', target = '', kat = 'Semua';
+let D = {akun: [], didukung: true}, K = {skill: [], aturan: {versi: ''}}, KB = [], F = [], G = [], P = [], C = [], gpt = false, layar = 'pintu', asalKabar = 'pintu', target = '', kat = 'Semua';
 const ingat = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
 
 function muat() {
@@ -9,6 +9,8 @@ function muat() {
   try { F = JSON.parse(S.flow()); } catch { F = []; }
   try { P = JSON.parse(S.akunGpt()); } catch { P = []; }
   if (!Array.isArray(P) || !P.length) P = akunGptAwal();
+  try { C = JSON.parse(S.akunClaude()); } catch { C = []; }
+  if (!Array.isArray(C) || !C.length) C = akunClaudeAwal();
 }
 function muatUlangKonten() {
   try { K = JSON.parse(S.katalog()); } catch { K = {skill: [], aturan: {versi: ''}}; }
@@ -43,11 +45,11 @@ function hasilKode(r) {
   if (r === 1) { $('kode').value = ''; $('kode').blur(); }
   segar();
 }
-function segar() { muat(); if (cekKunci()) return; gambarPintu(); gambarAwal(); gambarFlow(); gambarAkunGpt(); if (layar === 'skill') gambarSkill(); if (layar === 'kabar') gambarKabar(); }
+function segar() { muat(); if (cekKunci()) return; gambarPintu(); gambarAwal(); gambarFlow(); gambarAkunGpt(); gambarAkunClaude(); if (layar === 'tema') gambarTema(); if (layar === 'skill') gambarSkill(); if (layar === 'kabar') gambarKabar(); }
 
 function gambarPintu() {
   const n = l => l.length + ' akun', k = KB.length && ingat('kabar-dibaca') !== KB[0].id ? '📣 Kabar baru' : '📣 Kabar';
-  $('nMuse').textContent = n(D.akun); $('nFlow').textContent = n(F); $('nGpt').textContent = n(P);
+  $('nMuse').textContent = n(D.akun); $('nFlow').textContent = n(F); $('nGpt').textContent = n(P); $('nClaude').textContent = n(C);
   $('ajakNotif').hidden = S.notifikasiAktif() || ingat('notif-ditawarkan') === true;
   $('versi').textContent = D.versi ? ' · v' + D.versi : '';
   $('versiBaru').hidden = !(D.terbaru > D.nomor); $('versiBaru').textContent = `🔔 Versi baru v1.0.${D.terbaru} tersedia`;
@@ -68,13 +70,14 @@ function gambarAwal() {
       || '<div class="kosong"><b>Belum ada akun</b>Ketuk Tambah akun, lalu login sekali. Setelah itu tinggal ketuk kartunya.</div>';
 }
 
-function pindah(l) { layar = l; for (const x of ['pintu', 'awal', 'flow', 'gpt', 'skill', 'kabar', 'kunci']) $(x).hidden = x !== l; if ($('dlg').open) $('dlg').close(); scrollTo(0, 0); }
+function pindah(l) { layar = l; for (const x of ['pintu', 'awal', 'flow', 'gpt', 'claude', 'tema', 'skill', 'kabar', 'kunci']) $(x).hidden = x !== l; if ($('dlg').open) $('dlg').close(); scrollTo(0, 0); }
 function keAwal() { target = ''; pindah('awal'); segar(); }
 function bukaSkill(id, untukGpt) { target = id || ''; gpt = !!untukGpt; kat = 'Semua'; $('cari').value = ''; pindah('skill'); segar(); }
 function kembali() {
   if ($('dlg').open) { $('dlg').close(); return true; }
   if (layar === 'pintu' || layar === 'kunci') return false;
-  if (layar === 'awal' || layar === 'flow' || layar === 'gpt') { pindah('pintu'); segar(); return true; }
+  if (layar === 'awal' || layar === 'flow' || layar === 'gpt' || layar === 'claude') { pindah('pintu'); segar(); return true; }
+  if (layar === 'tema') { pindah('claude'); segar(); return true; }
   if (layar === 'kabar') { pindah(asalKabar); segar(); return true; }
   if (layar === 'skill' && target) { S.tutup(); return true; }
   if (layar === 'skill' && gpt) { keAkunGpt(); return true; }
@@ -87,8 +90,8 @@ const stiker = x => `<div class="st w${[...new Set(K.skill.map(s => s.kategori))
 document.addEventListener('error', e => { if (e.target.matches && e.target.matches('.st img')) e.target.remove(); }, true);
 function gambarSkill() {
   const a = cariAkun(target), p = a && a.pasang || {}, semua = gpt ? G : K.skill, q = $('cari').value.trim().toLowerCase();
-  $('judulSkill').textContent = gpt ? 'ChatGPT' : 'Skill Sugi'; $('aturan').hidden = gpt; $('caraGpt').hidden = !gpt;
-  $('untuk').textContent = gpt ? 'Skill Sugi jadi prompt untuk Flow' : a ? 'Untuk ' + a.nama : 'Semua skill bisa dipakai di semua akun';
+  $('judulSkill').textContent = gpt ? 'Sugi GPT' : 'Sugi Muse'; $('aturan').hidden = gpt; $('caraGpt').hidden = !gpt;
+  $('untuk').textContent = gpt ? 'Skill ChatGPT jadi prompt untuk Flow' : a ? 'Untuk ' + a.nama : 'Semua skill bisa dipakai di semua akun';
   $('aturan').innerHTML = `⚡ Aktifkan semua aturan Sugi<small>${a ? aman(statusAturan(a)) + '. ' : ''}Cukup sekali di tiap akun</small>`;
   const kats = ['Semua', ...new Set(semua.map(x => x.kategori))];
   $('chips').innerHTML = kats.map(k => `<button aria-pressed="${k === kat}" data-k="${aman(k)}">${aman(k)}</button>`).join('');
@@ -179,7 +182,14 @@ $('pintuStudio').onclick = () => S.bukaStudio();
 $('pintuCapcut').onclick = () => S.bukaCapcut();
 $('pintuSuno').onclick = () => S.bukaSuno();
 $('pintuEleven').onclick = () => S.bukaEleven();
-$('pintuClaude').onclick = () => S.bukaClaude();
+$('pintuClaude').onclick = () => { pindah('claude'); segar(); perbaruiTema(); };
+$('temaClaude').onclick = () => { katTema = 'Semua'; $('cariTema').value = ''; pindah('tema'); gambarTema(); perbaruiTema(); };
+$('cariTema').oninput = () => gambarTema();
+$('chipsTema').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { katTema = b.dataset.k; gambarTema(); } });
+$('daftarTema').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) detailTema(b.dataset.s); });
+$('tambahClaude').onclick = () => tambahClaude();
+$('pluginClaude').onclick = () => C.length === 1 ? panduanClaude(C[0].id) : dialog('<h2>Pasang di akun Claude yang mana?</h2>' + C.map((a, i) => baris(i, aman(a.nama), TC[a.tempat] + (a.plugin ? ' · 🧩 Plugin' : ''))).join(''), Object.fromEntries(C.map((a, i) => [i, () => panduanClaude(a.id)])));
+$('akunClaude').addEventListener('click', e => { const m = e.target.closest('[data-menu]'), b = e.target.closest('[data-buka]'); if (m) menuClaude(m.dataset.menu); else if (b) bukaAkunClaude(b.dataset.buka); });
 $('gptKeFlow').onclick = () => { pindah('flow'); segar(); };
 $('pintuFlow').onclick = () => { pindah('flow'); segar(); };
 $('tambahFlow').onclick = () => isianFlow();
@@ -230,7 +240,7 @@ function menuGpt(id) {
   const a = P.find(x => x.id === id); if (!a) return;
   dialog(`<h2>${aman(a.nama)}</h2>` + baris('nama', '✏️ Ganti nama') + baris('catatan', '📝 Tulis catatan', 'Tampil di bawah nama. Jangan tulis sandi.')
     + baris('tempat', '📍 Ganti tempat membuka', 'Sekarang: ' + TEMPAT[a.tempat])
-    + (a.plugin ? baris('lepas', '🧩 Tandai tanpa plugin', 'Skill dikirim sebagai aturan lengkap') : baris('plugin', '🧩 Pasang plugin Sugi Studio', 'Supaya skill cukup satu kalimat pendek'))
+    + (a.plugin ? baris('lepas', '🧩 Tandai tanpa plugin', 'Skill dikirim sebagai aturan lengkap') : baris('plugin', '🧩 Pasang plugin Sugi GPT', 'Supaya skill cukup satu kalimat pendek'))
     + baris('kuota', a.kuota ? '✅ Hapus tanda kuota habis' : '⏳ Kuota habis', a.kuota ? '' : 'Hanya tanda pengingat di kartu ini')
     + (P.length > 1 ? baris('hapus', '🗑️ Hapus dari daftar', 'Akun ChatGPT dan loginnya tidak berubah', 'x') : ''), {
     nama: () => isian('Ganti nama', a.nama, 30, false, t => { if (t.trim()) ubahAkunGpt(id, {nama: t.trim()}); }),
@@ -247,16 +257,95 @@ function pilihGpt(judul, lanjut) {
   if (P.length === 1) return lanjut(P[0].id);
   dialog(`<h2>${judul}</h2>` + P.map((a, i) => baris(i, aman(a.nama), TEMPAT[a.tempat] + (a.plugin ? ' · 🧩 Plugin' : '') + (a.kuota ? ' · ⏳ Kuota habis' : ''))).join(''), Object.fromEntries(P.map((a, i) => [i, () => lanjut(a.id)])));
 }
+// File plugin diambil dari server memakai kode member, jadi tidak ikut di dalam aplikasi maupun repo.
+const langkahFile = n => `<li>Ketuk <b>Simpan file plugin</b>. File <b>${n}</b> masuk ke folder <b>Unduhan</b>. Jangan diekstrak.</li>`;
+const tombolPlugin = '<button class="emas" data-a="simpan">⬇️ Simpan file plugin</button><p id="statusPlugin" role="status"></p><button class="emas" data-a="buka">Buka halaman Plugins</button><button class="lebar" data-a="sudah">✅ Sudah terpasang</button>';
+function ambilPlugin(n) { $('statusPlugin').textContent = 'Mengambil file…'; S.simpanPlugin(n); }
+/** 1 tersimpan, 0 belum disiapkan admin, selain itu gangguan. */
+function hasilPlugin(r) { const e = $('statusPlugin'); if (e) e.textContent = r === 1 ? '✅ File tersimpan di folder Unduhan. Lanjut ke Buka halaman Plugins.' : r === 0 ? 'File plugin belum tersedia. Hubungi admin.' : 'File belum bisa diambil. Cek internet, lalu coba lagi.'; }
 function panduanPlugin(id) {
   const a = P.find(x => x.id === id); if (!a) return;
   const br = a.tempat === 'edge' ? 'Edge' : 'Chrome';
-  dialog(`<h2>Pasang plugin Sugi Studio</h2><p>Untuk <b>${aman(a.nama)}</b>. Cukup sekali di tiap akun ChatGPT. Akun gratis juga bisa.</p><ol><li>Simpan file <b>sugi-studio-plugin.zip</b> dari admin ke HP. Jangan diekstrak.</li><li>Ketuk <b>Buka halaman Plugins</b> di bawah. Login dulu kalau diminta${a.tempat === 'app' ? ', dengan akun yang sama seperti di aplikasi ChatGPT. Kalau Chrome sudah memakai akun lain, buka <b>chatgpt.com/plugins</b> di tab Samaran' : ''}.</li><li>Di menu ${br}, nyalakan <b>Situs desktop</b>. Tanpa ini, tempat mengunggahnya tidak muncul.</li><li>Tekan <b>Add</b> sampai muncul jendela <b>New Plugin</b>.</li><li>Tekan <b>Choose file</b>, pilih file ZIP tadi, lalu tekan <b>Add plugin</b>.</li><li>Tekan <b>Connect</b> di halaman Sugi Studio.</li><li>Matikan lagi <b>Situs desktop</b>, lalu kembali ke sini.</li></ol><button class="emas" data-a="buka">Buka halaman Plugins</button><button class="lebar" data-a="sudah">✅ Sudah terpasang</button><p>Tidak perlu membayar Upgrade. Kalau belum berhasil, semua skill tetap bisa dipakai tanpa plugin.</p>`,
-    {buka: () => S.pluginGpt(a.tempat), sudah: () => {
+  dialog(`<h2>Pasang plugin Sugi GPT</h2><p>Untuk <b>${aman(a.nama)}</b>. Cukup sekali di tiap akun ChatGPT. Akun gratis juga bisa.</p><ol>${langkahFile('sugi-gpt.zip')}<li>Ketuk <b>Buka halaman Plugins</b> di bawah. Login dulu kalau diminta${a.tempat === 'app' ? ', dengan akun yang sama seperti di aplikasi ChatGPT. Kalau Chrome sudah memakai akun lain, buka <b>chatgpt.com/plugins</b> di tab Samaran' : ''}.</li><li>Di menu ${br}, nyalakan <b>Situs desktop</b>. Tanpa ini, tempat mengunggahnya tidak muncul.</li><li>Tekan <b>Add</b> sampai muncul jendela <b>New Plugin</b>.</li><li>Tekan <b>Choose file</b>, pilih file ZIP tadi, lalu tekan <b>Add plugin</b>.</li><li>Tekan <b>Connect</b> di halaman Sugi GPT.</li><li>Matikan lagi <b>Situs desktop</b>, lalu kembali ke sini.</li></ol>${tombolPlugin}<p>Tidak perlu membayar Upgrade. Kalau belum berhasil, semua skill tetap bisa dipakai tanpa plugin.</p>`,
+    {simpan: () => ambilPlugin('gpt'), buka: () => S.pluginGpt(a.tempat), sudah: () => {
       ubahAkunGpt(id, {plugin: true});
       if (a.tempat !== 'chrome' || P.some(x => x.tempat === 'app')) return tutup();
       dialog('<h2>Plugin siap dipakai</h2><p>Mau dibuka di mana? Aplikasi ChatGPT harus login dengan akun yang sama.</p>' + baris('app', 'Aplikasi ChatGPT') + baris('tetap', 'Tetap di Chrome'), {app: () => { pindahTempat(id, 'app'); tutup(); }, tetap: tutup});
     }});
 }
+// ---------- Claude: sama seperti ChatGPT, satu akun satu tempat. Di sini hanya dibuka, tidak ada teks yang dikirim. ----------
+const TC = {...TEMPAT, app: 'Aplikasi Claude'}, TC_AWAL = 'app';
+const akunClaudeAwal = () => [{id: 'claude-1', nama: 'Claude 1', tempat: TC_AWAL, plugin: false, catatan: '', dibuka: 0}];
+const simpanAkunClaude = l => { S.simpanAkunClaude(JSON.stringify(l)); segar(); };
+const ubahAkunClaude = (id, x) => simpanAkunClaude(C.map(a => a.id === id ? {...a, ...x} : a));
+function pindahClaude(id, t) { const lama = C.find(a => a.id === id).tempat; simpanAkunClaude(C.map(a => a.id === id ? {...a, tempat: t} : a.tempat === t ? {...a, tempat: lama} : a)); }
+function gambarAkunClaude() {
+  $('tambahClaude').closest('.lantai').hidden = C.length >= 3;
+  $('akunClaude').innerHTML = C.map((a, i) => `<div class="kartu"><button class="buka" data-buka="${aman(a.id)}"><span class="no">${i + 1}</span><span><b>${aman(a.nama)}</b><span class="lb">${TC[a.tempat]}</span><span class="lb">${!a.plugin ? 'Tanpa plugin' : pluginLama(a) ? '🔔 Ada plugin baru' : '🧩 Plugin terpasang'}</span><span class="lb">${lalu(a.dibuka)}</span>${a.catatan ? `<span class="ct">${aman(a.catatan)}</span>` : ''}</span></button><button class="titik" data-menu="${aman(a.id)}" aria-label="Menu ${aman(a.nama)}">⋮</button></div>`).join('');
+}
+function bukaAkunClaude(id, kalimat = '') { const a = C.find(x => x.id === id); if (!a) return; ubahAkunClaude(id, {dibuka: Date.now()}); S.bukaClaude(a.tempat, kalimat); }
+function akunClaudeBaru(tempat) {
+  let n = 1; while (C.some(a => a.nama === 'Claude ' + n)) n++;
+  simpanAkunClaude([...C, {...akunClaudeAwal()[0], id: 'claude-' + Date.now().toString(36), nama: 'Claude ' + n, tempat}]);
+  return n;
+}
+function tambahClaude() {
+  const k = Object.keys(TC).filter(t => !C.some(a => a.tempat === t)); if (!k.length) return;
+  dialog('<h2>Tambah akun Claude</h2><p>Akun ini mau dibuka di mana? Tiap tempat menyimpan satu login Claude, jadi akunnya tidak saling mengeluarkan.</p>' + k.map(t => baris(t, TC[t], t === 'edge' ? 'Gratis di Play Store' : '')).join(''),
+    Object.fromEntries(k.map(t => [t, () => { const n = akunClaudeBaru(t); dialog(`<h2>Claude ${n} ditambahkan</h2><p>Ketuk kartunya, lalu login sekali di <b>${TC[t]}</b> dengan akun Claude milikmu yang lain.</p>`, {}); }])));
+}
+function menuClaude(id) {
+  const a = C.find(x => x.id === id); if (!a) return;
+  dialog(`<h2>${aman(a.nama)}</h2>` + baris('nama', '✏️ Ganti nama') + baris('catatan', '📝 Tulis catatan', 'Tampil di bawah nama. Jangan tulis sandi.')
+    + baris('tempat', '📍 Ganti tempat membuka', 'Sekarang: ' + TC[a.tempat])
+    + (a.plugin && !pluginLama(a) ? baris('lepas', '🧩 Tandai tanpa plugin') : baris('plugin', '🧩 Pasang plugin Sugi Claude', 'Cukup sekali di tiap akun'))
+    + (C.length > 1 ? baris('hapus', '🗑️ Hapus dari daftar', 'Akun Claude dan loginnya tidak berubah', 'x') : ''), {
+    nama: () => isian('Ganti nama', a.nama, 30, false, t => { if (t.trim()) ubahAkunClaude(id, {nama: t.trim()}); }),
+    catatan: () => isian('Tulis catatan', a.catatan, 120, true, t => ubahAkunClaude(id, {catatan: t.trim()})),
+    tempat: () => dialog(`<h2>Buka ${aman(a.nama)} di mana?</h2><p>Pastikan akun Claude yang login di sana memang akun ini.</p>` + Object.keys(TC).filter(t => t !== a.tempat).map(t => { const b = C.find(x => x.tempat === t); return baris(t, TC[t], b ? 'Bertukar tempat dengan ' + aman(b.nama) : ''); }).join(''),
+      Object.fromEntries(Object.keys(TC).map(t => [t, () => { pindahClaude(id, t); tutup(); }]))),
+    plugin: () => panduanClaude(id), lepas: () => { ubahAkunClaude(id, {plugin: false}); tutup(); },
+    hapus: () => dialog(`<h2>Hapus ${aman(a.nama)}?</h2><p>Hanya hilang dari daftar ini. Akun Claude dan loginnya tidak berubah.</p>` + baris('ya', 'Ya, hapus dari daftar', '', 'x'), {ya: () => { simpanAkunClaude(C.filter(x => x.id !== id)); tutup(); }})
+  });
+}
+function panduanClaude(id) {
+  const a = C.find(x => x.id === id); if (!a) return;
+  dialog(`<h2>Pasang plugin Sugi Claude</h2><p>Untuk <b>${aman(a.nama)}</b>. Cukup sekali di tiap akun Claude.</p><ol>${langkahFile('Sugi-claude-video.zip')}<li>Ketuk <b>Buka halaman Plugins</b>, lalu login dengan akun Claude ini kalau diminta.</li><li>Tekan <b>Add</b>, lalu <b>Upload plugin</b>. Kalau tidak ada, nyalakan <b>Situs desktop</b> di menu browser.</li><li>Pilih file tadi, lalu tekan <b>Upload</b>.</li></ol>${tombolPlugin}`,
+    {simpan: () => ambilPlugin('claude'), buka: () => S.halamanPluginClaude(a.tempat), sudah: () => { ubahAkunClaude(id, {plugin: true, versi: T.versi}); tutup(); }});
+}
+// Daftar tema dan gambarnya datang dari server yang sama dengan pluginnya, jadi tema baru muncul tanpa versi baru aplikasi.
+let T = {versi: '', tema: []}, TG = {}, katTema = 'Semua', waktuTema = 0, sebabTema = 1;
+function muatTema() {
+  try { const t = JSON.parse(S.tema()); T = {versi: String(t.versi || ''), tema: (Array.isArray(t.tema) ? t.tema : []).filter(x => x && x.id && x.judul && x.kalimat)}; } catch { T = {versi: '', tema: []}; }
+  try { TG = JSON.parse(S.gambarTema()).isi || {}; } catch { TG = {}; }
+}
+function perbaruiTema() { if (Date.now() - waktuTema < 600000) return; waktuTema = Date.now(); S.perbaruiTema(); }
+/** 1 ada isi baru, 0 tidak ada perubahan atau belum disiapkan, -1 gangguan. */
+function hasilTema(r) { sebabTema = r; if (r < 0) waktuTema = 0; if (r === 1) muatTema(); segar(); }
+const pluginLama = a => a.plugin && !!T.versi && a.versi !== T.versi;
+const stikerTema = x => { const g = Object.hasOwn(TG, x.id) ? TG[x.id] : ''; return `<div class="st w${[...new Set(T.tema.map(s => s.kategori))].indexOf(x.kategori) % 7}" aria-hidden="true">${aman(x.stiker || '🎬')}${/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(g) ? `<img src="${g}" alt="">` : ''}</div>`; };
+function gambarTema() {
+  const q = $('cariTema').value.trim().toLowerCase(), jenis = x => x.kategori || 'Lainnya', kats = ['Semua', ...new Set(T.tema.map(jenis))];
+  if (!kats.includes(katTema)) katTema = 'Semua';
+  $('chipsTema').innerHTML = T.tema.length ? kats.map(k => `<button aria-pressed="${k === katTema}" data-k="${aman(k)}">${aman(k)}</button>`).join('') : '';
+  $('cariTema').hidden = !T.tema.length;
+  const kartu = x => `<button class="k" data-s="${aman(x.id)}">${stikerTema(x)}<div><b>${aman(x.judul)}</b><span>${aman(x.ringkas)}</span></div></button>`;
+  const grup = (j, l) => l.length ? `<h2>${aman(j)}</h2><div class="g">${l.map(kartu).join('')}</div>` : '';
+  let h = katTema === 'Semua' && !q ? grup('Terakhir dipakai', (ingat('terakhir-claude') || []).map(i => T.tema.find(x => x.id === i)).filter(Boolean)) : '';
+  for (const k of kats.slice(1)) h += grup(k, T.tema.filter(x => jenis(x) === k && (katTema === 'Semua' || k === katTema) && (!q || [x.judul, x.ringkas, k].join(' ').toLowerCase().includes(q))));
+  $('daftarTema').innerHTML = h || `<p style="padding:24px 0">${T.tema.length ? 'Tidak ada gaya yang cocok. Coba kata lain.' : sebabTema < 0 ? 'Daftar gaya belum bisa diambil. Cek internet, lalu buka lagi.' : 'Daftar gaya belum tersedia.'}</p>`;
+}
+function detailTema(id) {
+  const x = T.tema.find(s => s.id === id); if (!x) return;
+  const mulai = akun => {
+    const a = C.find(c => c.id === akun); if (!a) return;
+    if (!a.plugin) return dialog(`<h2>${aman(a.nama)} belum memakai plugin</h2><p>Gaya ini butuh plugin Sugi Claude di akun Claude itu. Pasang sekali saja.</p>` + baris('pasang', '🧩 Pasang plugin') + baris('ada', '✅ Sudah terpasang, lanjutkan'), {pasang: () => panduanClaude(akun), ada: () => { ubahAkunClaude(akun, {plugin: true, versi: T.versi}); mulai(akun); }});
+    ingat('terakhir-claude', [id, ...(ingat('terakhir-claude') || []).filter(y => y !== id)].slice(0, 3)); tutup(); bukaAkunClaude(akun, x.kalimat);
+  };
+  dialog(`${stikerTema(x)}<h2>${aman(x.judul)}</h2><p>${aman(x.ringkas)}</p>${Array.isArray(x.siapkan) && x.siapkan.length ? `<h3>Siapkan dulu</h3><ul>${x.siapkan.map(s => `<li>${aman(s)}</li>`).join('')}</ul>` : ''}<button class="emas" data-a="mulai">💬 Mulai di Claude</button><p>Di Claude, lampirkan berkas suaranya lewat tombol <b>+</b>, lalu tekan <b>Kirim</b>. Kalau kolomnya kosong, tekan lama di kolom itu dan pilih Tempel.</p>`,
+    {mulai: () => C.length === 1 ? mulai(C[0].id) : dialog('<h2>Mulai di akun yang mana?</h2>' + C.map((a, i) => baris(i, aman(a.nama), TC[a.tempat] + (a.plugin ? ' · 🧩 Plugin' : ''))).join(''), Object.fromEntries(C.map((a, i) => [i, () => mulai(a.id)])))});
+}
+muatTema();
 function detailGpt(id) {
   const x = G.find(s => s.id === id), p = P.some(a => a.plugin); if (!x) return;
   const mulai = lengkap => pilihGpt('Mulai di akun yang mana?', akun => {

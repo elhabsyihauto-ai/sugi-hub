@@ -3,7 +3,7 @@ name: Uji di Android virtual
 on:
   workflow_dispatch:
     inputs:
-      uji: { description: 'Daftar uji', default: '["mikrofon","pulih","tampilan","gulir","flow","gpt","simpan","hemat","kabar","kunci","unduh"]' }
+      uji: { description: 'Daftar uji', default: '["mikrofon","pulih","tampilan","gulir","flow","gpt","claude","simpan","hemat","kabar","kunci","unduh"]' }
 permissions:
   contents: read
 jobs:
@@ -27,6 +27,8 @@ jobs:
       - name: Nyalakan Android virtual
         run: |
           sudo chmod 666 /dev/kvm
+          # Mesin untuk repo Private lebih kecil: buang alat bawaan yang tidak dipakai supaya Android virtual muat.
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL; df -h / | tail -1
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
           G='system-images;android-36;google_apis;x86_64'
@@ -37,6 +39,9 @@ jobs:
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH" ANDROID_AVD_HOME="$HOME/.android/avd"
           nohup emulator -avd uji -wipe-data -no-window -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 >emulator.log 2>&1 &
           timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emulator.log; exit 1; }
+          # Di mesin kecil sistem Android masih sibuk setelah menyala, dan kotak "System UI isn't responding" menutupi aplikasi. Galat aplikasi sendiri tetap dicek lewat logcat.
+          adb shell settings put global hide_error_dialogs 1
+          [ "$(nproc)" -ge 4 ] || sleep 60
           AKHIR
           bash nyala.sh
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"

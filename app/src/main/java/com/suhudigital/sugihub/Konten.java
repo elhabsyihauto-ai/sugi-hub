@@ -55,6 +55,17 @@ final class Konten {
         }
     }
 
+    /** Berkas dari server member, tanpa bekal di dalam aplikasi. */
+    static String simpanan(Context c, String nama) {
+        try (InputStream i = new FileInputStream(new File(c.getFilesDir(), nama))) { return teks(i); } catch (IOException e) { return "{}"; }
+    }
+
+    static void simpan(Context c, String nama, String isi) throws IOException {
+        File sementara = new File(c.getFilesDir(), nama + ".baru");
+        try (FileOutputStream o = new FileOutputStream(sementara)) { o.write(isi.getBytes(StandardCharsets.UTF_8)); }
+        if (!sementara.renameTo(new File(c.getFilesDir(), nama))) throw new IOException("tidak bisa disimpan");
+    }
+
     /** Nomor rilis resmi terbaru (18 untuk v1.0.18), atau 0 bila tidak diketahui. GitHub mengalihkan releases/latest ke tag terbarunya, jadi tidak ada berkas yang perlu diperbarui tiap rilis. */
     static int rilisTerbaru() {
         HttpURLConnection h = null;

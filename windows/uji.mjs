@@ -19,8 +19,9 @@ const tidur = d => new Promise(y => setTimeout(y, d * 1000));
 const cek = (n, ok, k = '') => { if (!ok) gagal++; console.log(ok ? 'OK   ' : 'GAGAL', n, ok ? '' : String(k).slice(0, 600)); };
 const tunggu = async (f, d = 15) => { for (let i = 0; i < d * 4; i++) { try { const r = await f(); if (r) return r; } catch { /* belum */ } await tidur(.25); } return false; };
 
-let kodeAda = ['SUGI-UJI1-UJI1'], serverMati = false;
-createServer((q, r) => { let b = ''; q.on('data', x => b += x).on('end', () => { if (serverMati) { r.writeHead(500); return r.end(); } r.end(JSON.stringify(kodeAda.includes(JSON.parse(b).k) ? [{nama: 'Uji'}] : [])); }); }).listen(8787, '127.0.0.1');
+let kodeAda = ['SUGI-UJI1-UJI1'], serverMati = false, plugin = []; const loker = {};
+const simpanan = {};
+createServer((q, r) => { if (q.method === 'GET') { const b = simpanan[q.url]; r.writeHead(b ? 200 : 404); return r.end(b); } let b = ''; q.on('data', x => b += x).on('end', () => { if (q.url.endsWith('/ambil_plugin') && loker[JSON.parse(b).n]) { const i = loker[JSON.parse(b).n]; return r.end(JSON.stringify([{isi: typeof i === 'string' ? i : JSON.stringify(i)}])); } if (q.url.endsWith('/ambil_plugin')) return r.end(JSON.stringify(kodeAda.includes(JSON.parse(b).k) && JSON.parse(b).n === 'claude' ? plugin : [])); if (serverMati) { r.writeHead(500); return r.end(); } r.end(JSON.stringify(kodeAda.includes(JSON.parse(b).k) ? [{nama: 'Uji'}] : [])); }); }).listen(8787, '127.0.0.1');
 
 const HAL = `<!doctype html><title>Muse tiruan</title><body><p id=s></p><button onclick="document.cookie='masuk=${'${Date.now()}'};max-age=99999;path=/;secure';t()">Login</button><a id=luar href="https://contoh.test/x">luar</a><a id=popup target=_blank href="https://facebook.com/masuk">fb</a><a id=unduh download="foto.txt" href="data:text/plain,halo">u</a><div id=k contenteditable style="min-height:60px;border:1px solid"></div><script>function t(){s.textContent=/masuk/.test(document.cookie)?'SUDAH':'BELUM'}t()</script>`;
 // Kabar dan nomor versi tiruan, supaya tidak bergantung pada isi yang sedang tayang.
@@ -199,9 +200,30 @@ await tunggu(() => chrome().some(x => x.includes('?q=')), 30);
 const q = chrome().find(x => x.includes('?q='))?.match(/\?q=([^\s"]+)/)?.[1] || '';
 cek('teks skill utuh di alamat ChatGPT', decodeURIComponent(q) === s8.teks, q.slice(0, 200));
 cek('teks juga disalin', (await a.evaluate(({clipboard}) => clipboard.readText())).replace(/\r/g, '') === s8.teks);
+// ---------- Claude ----------
+await h.evaluate(() => { pindah('pintu'); segar(); }); await klik(h, '#pintuClaude');
+for (let i = 0; i < 3; i++) { await klik(h, '#tambahClaude'); await lewat(h); }
+cek('bisa lebih dari 3 akun Claude', await h.locator('#akunClaude .kartu').count() === 4); await foto(h, 'claude');
+await h.locator('#akunClaude .buka').nth(1).click();
+cek('akun Claude 2 punya ruang sendiri', await tunggu(() => chrome().some(x => /ruang[\\/]+claude-/.test(x) && x.includes('https://claude.ai/')), 40));
+await h.locator('#akunClaude [data-menu]').nth(1).click();
+cek('menu Claude tanpa ganti tempat', await h.locator('#d [data-a=tempat]').count() === 0); await klik(h, '#d [data-a=plugin]');
+const statusPlugin = x => tunggu(async () => (await h.textContent('#statusPlugin')).includes(x));
+await klik(h, '#d [data-a=simpan]'); cek('plugin belum disiapkan: diberi tahu', await statusPlugin('belum tersedia'));
+plugin = [{isi: Buffer.from('<html>').toString('base64')}]; await klik(h, '#d [data-a=simpan]'); cek('isi plugin rusak ditolak', await statusPlugin('belum bisa diambil') && !existsSync(join(unduh, 'Sugi-claude-video.zip')));
+plugin = [{isi: Buffer.from('PK uji').toString('base64')}]; await klik(h, '#d [data-a=simpan]');
+cek('plugin tersimpan di Unduhan', await statusPlugin('tersimpan') && readFileSync(join(unduh, 'Sugi-claude-video.zip'), 'utf8') === 'PK uji'); await foto(h, 'claudeplugin');
+plugin = [{isi: 'berkas:tidak-ada.zip'}]; await klik(h, '#d [data-a=simpan]'); cek('berkas besar hilang: diberi tahu', await statusPlugin('belum bisa diambil'));
+{ const b = Buffer.concat([Buffer.from('PK'), Buffer.alloc(9.5e6, 'sugi uji ')]); simpanan['/storage/v1/object/public/loker/sugi-uji.zip'] = b; plugin = [{isi: 'berkas:sugi-uji.zip'}]; await klik(h, '#d [data-a=simpan]'); cek('berkas 9 MB tersimpan utuh', await statusPlugin('tersimpan') && readFileSync(join(unduh, 'Sugi-claude-video.zip')).equals(b)); }
+await klik(h, '#d [data-a=buka]'); cek('halaman Plugins di ruang akun itu', await tunggu(() => chrome().some(x => /ruang[\\/]+claude-/.test(x) && x.includes('https://claude.ai/customize/plugins')), 40)); await lewat(h);
+loker['claude-tema'] = {versi: '1', gambar: 'g1', tema: [{id: 'horor', judul: 'Cerita horor', ringkas: 'Seram dengan akhir mengejutkan', kategori: 'Cerita', stiker: '👻', kalimat: 'Sugi Studio, mulai tema 1: Cerita horor & misteri'}, {id: 'produk', judul: 'Iklan produk', ringkas: 'Produk jadi bintangnya', kategori: 'Iklan', stiker: '🛍️', kalimat: 'Sugi Studio, mulai tema 2: Iklan produk'}]}; loker['claude-gambar'] = 'berkas:gambar-uji.json'; simpanan['/storage/v1/object/public/loker/gambar-uji.json'] = JSON.stringify({versi: 'g1', isi: {horor: 'data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA=='}});
+await klik(h, '#temaClaude'); cek('tema kosong diberi tahu', await tunggu(async () => (await h.textContent('#daftarTema')).includes('belum tersedia')));
+await h.evaluate(() => { waktuTema = 0; perbaruiTema(); }); cek('tema muncul dari loker', await tunggu(async () => await h.locator('#daftarTema .k').count() === 2)); cek('gambar tema tampil', await tunggu(() => h.evaluate(() => document.querySelector('#daftarTema img')?.naturalWidth === 1))); await foto(h, 'tema');
+await klik(h, '[data-s=horor]'); await klik(h, '#d [data-a=mulai]'); await klik(h, '#d [data-a="1"]'); await klik(h, '#d [data-a=ada]');
+cek('kalimat tema sampai ke Chrome akun itu', await tunggu(() => chrome().some(x => /ruang[\\/]+claude-/.test(x) && x.includes('https://claude.ai/new?q=Sugi%20Studio%2C%20mulai%20tema%201%3A%20Cerita%20horor%20%26%20misteri')), 40));
 // ---------- Pintu lain ----------
 await h.evaluate(() => { pindah('pintu'); segar(); });
-if (!win) for (const [n, u] of [['Studio', 'https://gemini.google.com/share/'], ['Suno', 'https://suno.com/'], ['Eleven', 'https://elevenlabs.io/'], ['Claude', 'https://claude.ai/'], ['Capcut', 'https://www.capcut.com/']]) {
+if (!win) for (const [n, u] of [['Studio', 'https://gemini.google.com/share/'], ['Suno', 'https://suno.com/'], ['Eleven', 'https://elevenlabs.io/'], ['Capcut', 'https://www.capcut.com/']]) {
   await klik(h, '#pintu' + n);
   cek('pintu ' + n, await tunggu(() => { const x = chrome().at(-1); return x.startsWith(u); }), chrome().at(-1));
 }

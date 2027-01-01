@@ -54,10 +54,10 @@ async function bersihkan() {
     if (!cariAkun(id)) try { await sesi(id).clearStorageData(); await sesi(id).clearCache(); } catch { continue; }
     catatan.tulis('hapusSesi', catatan.baca('hapusSesi', []).filter(x => x !== id));
   }
-  const dipakai = r => [...JSON.parse(catatan.baca('flow', '[]')), ...JSON.parse(catatan.baca('gpt', '[]') || '[]')].some(a => a.id === r);
+  const dipakai = r => [...JSON.parse(catatan.baca('flow', '[]')), ...JSON.parse(catatan.baca('gpt', '[]') || '[]'), ...JSON.parse(catatan.baca('claude', '[]'))].some(a => a.id === r);
   for (const r of catatan.baca('hapusRuang', [])) if (dipakai(r) || await Chrome.buang(r)) catatan.tulis('hapusRuang', catatan.baca('hapusRuang', []).filter(x => x !== r));
 }
-/** Menyimpan daftar akun Flow atau ChatGPT. Ruang Chrome akun yang hilang dari daftar ikut dihapus. */
+/** Menyimpan daftar akun Flow, ChatGPT, atau Claude. Ruang Chrome akun yang hilang dari daftar ikut dihapus. */
 function simpanDaftar(kunci, teks) {
   const baru = JSON.parse(teks);
   if (!Array.isArray(baru)) return;
@@ -314,6 +314,57 @@ async function tanyaKode(kode) {
     return Array.isArray(j) ? +(j.length > 0) : -1;
   } catch { return -1; }
 }
+/** Isi loker member. null = belum disiapkan admin atau kodenya tidak aktif. Gangguan dilempar. */
+async function loker(n) {
+  const r = await net.fetch(server.alamat + '/rest/v1/rpc/ambil_plugin', {method: 'POST', headers: {apikey: server.kunci, 'Content-Type': 'application/json'}, body: JSON.stringify({k: catatan.baca('kode', ''), n}), signal: AbortSignal.timeout(30000)});
+  const j = r.status === 200 ? await r.json() : null;
+  if (!Array.isArray(j)) throw new Error('server menjawab ' + r.status);
+  return j.length ? String(j[0].isi) : null;
+}
+/** Isi yang terlalu besar untuk tabel disimpan sebagai berkas bernama acak. Namanya hanya diberikan kepada kode member yang aktif. */
+async function berkasLoker(isi) {
+  const nama = isi.slice(7).trim();
+  if (!/^[A-Za-z0-9][\w.-]*$/.test(nama)) throw new Error('nama berkas salah');
+  const r = await net.fetch(server.alamat + '/storage/v1/object/public/loker/' + nama, {signal: AbortSignal.timeout(600000)});
+  if (r.status !== 200) throw new Error('berkas menjawab ' + r.status);
+  return Buffer.from(await r.arrayBuffer());
+}
+const berkasTema = n => path.join(app.getPath('userData'), n);
+function simpananTema(n) { try { return fs.readFileSync(berkasTema(n), 'utf8'); } catch { return '{}'; } }
+/** Daftar tema Claude, disimpan di PC. Gambarnya besar, jadi hanya diambil bila versinya berubah. */
+async function perbaruiTema() {
+  let hasil = 0;
+  try {
+    const baru = await loker('claude-tema');
+    if (baru !== null) {
+      const t = JSON.parse(baru);
+      if (!Array.isArray(t.tema)) throw new Error('daftar tema rusak');
+      if (baru !== simpananTema('tema-claude.json')) { await fs.promises.writeFile(berkasTema('tema-claude.json'), baru); hasil = 1; }
+      if (t.gambar && t.gambar !== JSON.parse(simpananTema('gambar-claude.json')).versi) {
+        let g = await loker('claude-gambar'); if (g?.startsWith('berkas:')) g = (await berkasLoker(g)).toString('utf8');
+        if (g !== null && JSON.parse(g).isi) { await fs.promises.writeFile(berkasTema('gambar-claude.json'), g); hasil = 1; }
+      }
+    }
+  } catch (x) { console.error('tema', x); hasil = -1; }
+  js(`hasilTema(${hasil})`);
+}
+/** File plugin hanya ada di server dan hanya untuk kode member yang aktif. */
+async function simpanPlugin(n) {
+  const nama = {gpt: 'sugi-gpt.zip', claude: 'Sugi-claude-video.zip'}[n];
+  if (!nama) return;
+  let hasil = -1;
+  try {
+    const isi = await loker(n);
+    if (isi === null) hasil = 0;
+    else {
+      const b = isi.startsWith('berkas:') ? await berkasLoker(isi) : Buffer.from(isi, 'base64');
+      if (b.subarray(0, 2).toString() !== 'PK') throw new Error('isi plugin rusak');
+      await fs.promises.writeFile(path.join(app.getPath('downloads'), nama), b);
+      hasil = 1;
+    }
+  } catch (x) { console.error('plugin', x); }
+  js(`hasilPlugin(${hasil})`);
+}
 const terbuka = () => !!catatan.baca('kode', '');
 const simpanKode = k => { catatan.tulis('kode', k); catatan.tulis('kodeWaktu', Date.now()); };
 async function masukKode(isi) {
@@ -371,7 +422,14 @@ const BISA = {
   pluginGpt: id => keChrome(CHATGPT + 'plugins', id),
   bukaStudio: () => { pesan('Pakai kode Sugi Studio, bukan kode Sugi Paralel.'); keChrome(Konten.studio()); },
   bukaCapcut: async () => { if (!await Chrome.capcut()) { pesan('CapCut belum terpasang di PC ini. Situsnya dibuka.'); keChrome('https://www.capcut.com/'); } },
-  bukaClaude: () => keChrome('https://claude.ai/'), bukaSuno: () => keChrome('https://suno.com/'), bukaEleven: () => keChrome('https://elevenlabs.io/'),
+  akunClaude: () => catatan.baca('claude', '[]'), simpanAkunClaude: t => simpanDaftar('claude', t),
+  bukaClaude: async (id, kalimat) => {
+    if (kalimat) clipboard.writeText(kalimat);
+    if (await keChrome('https://claude.ai/' + (kalimat ? 'new?q=' + encodeURIComponent(kalimat) : ''), id) && kalimat) pesan('Tekan Kirim di Claude. Kalau kolomnya kosong, tekan Ctrl + V di sana.');
+  },
+  tema: () => simpananTema('tema-claude.json'), gambarTema: () => simpananTema('gambar-claude.json'), perbaruiTema,
+  halamanPluginClaude: id => keChrome('https://claude.ai/customize/plugins', id), simpanPlugin,
+  bukaSuno: () => keChrome('https://suno.com/'), bukaEleven: () => keChrome('https://elevenlabs.io/'),
   masukGoogle() {}, perbarui,
 };
 ipcMain.on('sugi', (e, n, a) => {
