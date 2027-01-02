@@ -1,7 +1,7 @@
 // Menguji aplikasi Windows. Muse, server kode, dan (di Linux) Chrome memakai tiruan. Di Windows Chrome-nya asli.
 import {_electron} from 'playwright-core';
 import {createServer} from 'node:http';
-import {chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
+import {chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';
@@ -63,6 +63,14 @@ const muse = (a, kode) => a.evaluate(({webContents, BrowserWindow}, kode) => {
 const chrome = () => win
   ? execFileSync('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | % { $_.CommandLine } | ? { $_ -notmatch '--type=' }"], {encoding: 'utf8'}).split(/\r?\n/).filter(Boolean)
   : existsSync(catat) ? readFileSync(catat, 'utf8').trim().split('\n') : [];
+// Chrome asli yang ruangnya sudah terbuka meneruskan alamat ke jendela lama, lalu prosesnya hilang seketika. Buktinya dibaca dari riwayat ruang itu.
+const RUANG = join(data, 'profil', 'ruang');
+const riwayat = (jenis, alamat) => readdirSync(RUANG).filter(x => x.startsWith(jenis + '-')).some(r => {
+  const d = join(RUANG, r, 'Default'), isi = x => { try { return readFileSync(x, 'latin1'); } catch { return ''; } };
+  const sesi = (() => { try { return readdirSync(join(d, 'Sessions')).map(x => join(d, 'Sessions', x)); } catch { return []; } })();
+  return [join(d, 'History'), join(d, 'History-journal'), join(d, 'History-wal'), ...sesi].some(x => isi(x).includes(alamat));
+});
+const sampai = (jenis, alamat) => tunggu(() => chrome().some(x => new RegExp(`ruang[\\\\/]+${jenis}-`).test(x) && x.includes(alamat)) || win && riwayat(jenis, alamat), 20);
 const foto = async (h, n) => h.screenshot({path: join(gambar, n + '.png')});
 const klik = (h, s) => h.locator(s).first().click();
 const lewat = async h => { if (await h.evaluate(() => document.getElementById('dlg').open)) await h.evaluate(() => document.getElementById('dlg').close()); };
@@ -215,12 +223,12 @@ plugin = [{isi: Buffer.from('PK uji').toString('base64')}]; await klik(h, '#d [d
 cek('plugin tersimpan di Unduhan', await statusPlugin('tersimpan') && readFileSync(join(unduh, 'Sugi-claude-video.zip'), 'utf8') === 'PK uji'); await foto(h, 'claudeplugin');
 plugin = [{isi: 'berkas:tidak-ada.zip'}]; await klik(h, '#d [data-a=simpan]'); cek('berkas besar hilang: diberi tahu', await statusPlugin('belum bisa diambil'));
 { const b = Buffer.concat([Buffer.from('PK'), Buffer.alloc(9.5e6, 'sugi uji ')]); simpanan['/storage/v1/object/public/loker/sugi-uji.zip'] = b; plugin = [{isi: 'berkas:sugi-uji.zip'}]; await klik(h, '#d [data-a=simpan]'); cek('berkas 9 MB tersimpan utuh', await statusPlugin('tersimpan') && readFileSync(join(unduh, 'Sugi-claude-video.zip')).equals(b)); }
-await klik(h, '#d [data-a=buka]'); cek('halaman Plugins di ruang akun itu', await tunggu(() => chrome().some(x => /ruang[\\/]+claude-/.test(x) && x.includes('https://claude.ai/customize/plugins')), 40)); await lewat(h);
+await klik(h, '#d [data-a=buka]'); cek('halaman Plugins di ruang akun itu', await sampai('claude', 'https://claude.ai/customize/plugins')); await lewat(h);
 loker['claude-tema'] = {versi: '1', gambar: 'g1', tema: [{id: 'horor', judul: 'Cerita horor', ringkas: 'Seram dengan akhir mengejutkan', kategori: 'Cerita', stiker: '👻', kalimat: 'Sugi Studio, mulai tema 1: Cerita horor & misteri'}, {id: 'produk', judul: 'Iklan produk', ringkas: 'Produk jadi bintangnya', kategori: 'Iklan', stiker: '🛍️', kalimat: 'Sugi Studio, mulai tema 2: Iklan produk'}]}; loker['claude-gambar'] = 'berkas:gambar-uji.json'; simpanan['/storage/v1/object/public/loker/gambar-uji.json'] = JSON.stringify({versi: 'g1', isi: {horor: 'data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA=='}});
 await klik(h, '#temaClaude'); cek('tema kosong diberi tahu', await tunggu(async () => (await h.textContent('#daftarTema')).includes('belum tersedia')));
 await h.evaluate(() => { waktuTema = 0; perbaruiTema(); }); cek('tema muncul dari loker', await tunggu(async () => await h.locator('#daftarTema .k').count() === 2)); cek('kartu gaya di tengah menyala', await h.locator('#daftarTema .pusat').count() === 1); cek('gambar tema tampil', await tunggu(() => h.evaluate(() => document.querySelector('#daftarTema img')?.naturalWidth === 1))); await foto(h, 'tema');
 await klik(h, '[data-s=horor]'); await klik(h, '#d [data-a=mulai]'); await klik(h, '#d [data-a="1"]'); await klik(h, '#d [data-a=ada]');
-cek('kalimat tema sampai ke Chrome akun itu', await tunggu(() => chrome().some(x => /ruang[\\/]+claude-/.test(x) && x.includes('https://claude.ai/new?q=Sugi%20Studio%2C%20mulai%20tema%201%3A%20Cerita%20horor%20%26%20misteri')), 40));
+cek('kalimat tema sampai ke Chrome akun itu', await sampai('claude', 'https://claude.ai/new?q=Sugi%20Studio%2C%20mulai%20tema%201%3A%20Cerita%20horor%20%26%20misteri'));
 // ---------- Pintu lain ----------
 await h.evaluate(() => { pindah('pintu'); segar(); });
 if (!win) for (const [n, u] of [['Studio', 'https://gemini.google.com/share/'], ['Suno', 'https://suno.com/'], ['Eleven', 'https://elevenlabs.io/'], ['Capcut', 'https://www.capcut.com/']]) {
